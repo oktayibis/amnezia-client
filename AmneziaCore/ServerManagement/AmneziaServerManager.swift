@@ -249,7 +249,7 @@ public final class AmneziaServerManager: Sendable {
             creationDate: creationDate
         )
 
-        // Write updated files via base64 and live-sync wg0 without dropping existing connections
+        // Write updated files via base64, enforce chmod 600, and live-sync wg0 (falling back to container restart if awg set/syncconf fails)
         let wg0B64 = Data(updatedWg0.utf8).base64EncodedString()
         let tableB64 = Data(updatedClientsTable.utf8).base64EncodedString()
 
@@ -257,13 +257,22 @@ public final class AmneziaServerManager: Sendable {
         docker exec \(container) sh -c '
         set -e
         echo "\(wg0B64)" | base64 -d > /opt/amnezia/awg/wg0.conf
+        chmod 600 /opt/amnezia/awg/wg0.conf
         echo "\(tableB64)" | base64 -d > /opt/amnezia/awg/clientsTable
-        if command -v awg >/dev/null 2>&1; then
-            awg syncconf wg0 <(awg-quick strip /opt/amnezia/awg/wg0.conf) 2>/dev/null || awg set wg0 peer "\(clientKeys.publicKeyBase64)" preshared-key /opt/amnezia/awg/wireguard_psk.key allowed-ips "\(clientIp)/32"
-        elif command -v wg >/dev/null 2>&1; then
-            wg syncconf wg0 <(wg-quick strip /opt/amnezia/awg/wg0.conf) 2>/dev/null || wg set wg0 peer "\(clientKeys.publicKeyBase64)" preshared-key /opt/amnezia/awg/wireguard_psk.key allowed-ips "\(clientIp)/32"
-        fi
-        '
+        chmod 600 /opt/amnezia/awg/clientsTable
+        echo "\(pskKey)" > /opt/amnezia/awg/wireguard_psk.key
+        chmod 600 /opt/amnezia/awg/wireguard_psk.key
+        ' && (
+            docker exec \(container) sh -c '
+            if command -v awg >/dev/null 2>&1; then
+                awg set wg0 peer "\(clientKeys.publicKeyBase64)" preshared-key /opt/amnezia/awg/wireguard_psk.key allowed-ips "\(clientIp)/32" 2>/dev/null
+            elif command -v wg >/dev/null 2>&1; then
+                wg set wg0 peer "\(clientKeys.publicKeyBase64)" preshared-key /opt/amnezia/awg/wireguard_psk.key allowed-ips "\(clientIp)/32" 2>/dev/null
+            else
+                exit 1
+            fi
+            ' || docker restart \(container) >/dev/null 2>&1 || true
+        )
         """
         let applyOut = try await executor.execute(applyScript)
         if !applyOut.isSuccess {
@@ -318,13 +327,20 @@ public final class AmneziaServerManager: Sendable {
         docker exec \(container) sh -c '
         set -e
         echo "\(wg0B64)" | base64 -d > /opt/amnezia/awg/wg0.conf
+        chmod 600 /opt/amnezia/awg/wg0.conf
         echo "\(tableB64)" | base64 -d > /opt/amnezia/awg/clientsTable
-        if command -v awg >/dev/null 2>&1; then
-            awg set wg0 peer "\(clientId)" remove 2>/dev/null || true
-        elif command -v wg >/dev/null 2>&1; then
-            wg set wg0 peer "\(clientId)" remove 2>/dev/null || true
-        fi
-        '
+        chmod 600 /opt/amnezia/awg/clientsTable
+        ' && (
+            docker exec \(container) sh -c '
+            if command -v awg >/dev/null 2>&1; then
+                awg set wg0 peer "\(clientId)" remove 2>/dev/null
+            elif command -v wg >/dev/null 2>&1; then
+                wg set wg0 peer "\(clientId)" remove 2>/dev/null
+            else
+                exit 1
+            fi
+            ' || docker restart \(container) >/dev/null 2>&1 || true
+        )
         """
         let applyOut = try await executor.execute(applyScript)
         if !applyOut.isSuccess {

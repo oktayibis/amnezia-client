@@ -225,12 +225,21 @@ final class AmneziaServerManagerTests: XCTestCase {
         let allClients = try await manager.listClients(containerName: "amnezia-awg2")
         XCTAssertEqual(allClients.count, 2)
         XCTAssertTrue(allClients.contains(where: { $0.clientName == "Oktay iPhone" && $0.ipAddress == "10.8.1.2/32" }))
+        XCTAssertTrue(mock.executedCommands.contains(where: {
+            $0.contains("chmod 600 /opt/amnezia/awg/wg0.conf") &&
+            $0.contains("awg set wg0 peer") &&
+            $0.contains("docker restart amnezia-awg2")
+        }))
 
         // 2. Revoke the newly created user
         try await manager.revokeClient(clientId: bundle.client.clientId, containerName: "amnezia-awg2")
         let remainingClients = try await manager.listClients(containerName: "amnezia-awg2")
         XCTAssertEqual(remainingClients.count, 1)
         XCTAssertEqual(remainingClients.first?.clientName, "Oktay Mac")
+        XCTAssertTrue(mock.executedCommands.contains(where: {
+            $0.contains("awg set wg0 peer \"\(bundle.client.clientId)\" remove") &&
+            $0.contains("docker restart amnezia-awg2")
+        }))
     }
 
     func testOpenSshEd25519KeyGenerationAndParsingRoundtrip() throws {

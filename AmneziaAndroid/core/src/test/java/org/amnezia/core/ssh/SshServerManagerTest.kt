@@ -169,6 +169,19 @@ class SshServerManagerTest {
         assertEquals("on", decodedProfile.awg3!!["RandomTrailers"])
         assertEquals("on", decodedProfile.awg3!!["DisableCookies"])
 
+        // Verify applyScript uses chmod 600 on wg0.conf & clientsTable, live `awg set wg0 peer`, and docker restart fallback
+        val createCmd = executedCommands.last()
+        assertTrue(createCmd.contains("chmod 600 /opt/amnezia/awg/wg0.conf /opt/amnezia/awg/clientsTable"))
+        assertTrue(createCmd.contains("awg set wg0 peer"))
+        assertTrue(createCmd.contains("docker restart \"amnezia-awg2\""))
+
+        // Revoke user and verify script
+        manager.revokeUser(created.user.clientId, containerName = "amnezia-awg2")
+        val revokeCmd = executedCommands.last()
+        assertTrue(revokeCmd.contains("chmod 600 /opt/amnezia/awg/wg0.conf /opt/amnezia/awg/clientsTable"))
+        assertTrue(revokeCmd.contains("awg set wg0 peer \"${created.user.clientId}\" remove"))
+        assertTrue(revokeCmd.contains("docker restart \"amnezia-awg2\""))
+
         // Test peer removal helper
         val withNewPeer = SshServerManager.appendPeerToWgConf(
             sampleWg0Conf,
