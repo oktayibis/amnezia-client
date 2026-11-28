@@ -7,6 +7,7 @@ public struct SettingsView: View {
     @AppStorage("amnezia_connect_on_launch") private var isConnectOnLaunch: Bool = false
     @AppStorage("amnezia_dns_provider") private var selectedDns: String = DnsProvider.serverDefault.rawValue
     @State private var isDnsSheetPresented = false
+    @State private var isSshManagerPresented = false
 
     public init(appState: AppState) {
         self.appState = appState
@@ -61,6 +62,30 @@ public struct SettingsView: View {
 
                                 Spacer()
 
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                    }
+                    .listRowBackground(Color(white: 0.12))
+
+                    // Server Administration (SSH)
+                    Section(header: Text("SERVER ADMINISTRATION (SSH)").font(.system(size: 12, weight: .bold)).foregroundColor(.secondary)) {
+                        Button(action: { isSshManagerPresented = true }) {
+                            HStack {
+                                Image(systemName: "terminal.fill")
+                                    .foregroundColor(.cyan)
+                                    .font(.system(size: 16))
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("Server Manager & User Creation")
+                                        .font(.system(size: 15, weight: .medium))
+                                        .foregroundColor(.white)
+                                    Text("Connect via SSH to provision AmneziaWG 3.1 or create & revoke VPN users")
+                                        .font(.system(size: 12))
+                                        .foregroundColor(.secondary)
+                                }
+                                Spacer()
                                 Image(systemName: "chevron.right")
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundColor(.secondary)
@@ -140,6 +165,9 @@ public struct SettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $isDnsSheetPresented) {
                 DnsSettingsView()
+            }
+            .sheet(isPresented: $isSshManagerPresented) {
+                SshServerManagementView(appState: appState)
             }
         }
     }

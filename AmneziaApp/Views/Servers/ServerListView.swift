@@ -7,6 +7,7 @@ public struct ServerListView: View {
     @Environment(\.dismiss) private var dismiss
     private enum ActiveSheet: Identifiable {
         case addServer
+        case sshManager(String?)
         case detail(ServerProfile)
         case share(ServerProfile)
 
@@ -14,6 +15,8 @@ public struct ServerListView: View {
             switch self {
             case .addServer:
                 return "addServer"
+            case .sshManager(let host):
+                return "sshManager_\(host ?? "default")"
             case .detail(let profile):
                 return "detail_\(profile.id)"
             case .share(let profile):
@@ -62,6 +65,13 @@ public struct ServerListView: View {
                                         Label("Details", systemImage: "info.circle")
                                     }
                                     .tint(.blue)
+
+                                    Button {
+                                        activeSheet = .sshManager(profile.endpointHost)
+                                    } label: {
+                                        Label("SSH", systemImage: "terminal")
+                                    }
+                                    .tint(.green)
                                 }
                         }
                     }
@@ -82,6 +92,14 @@ public struct ServerListView: View {
 
                 ToolbarItem(placement: .topBarTrailing) {
                     HStack(spacing: 16) {
+                        Button(action: {
+                            activeSheet = .sshManager(appState.selectedProfile?.endpointHost)
+                        }) {
+                            Image(systemName: "terminal.fill")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundColor(.cyan)
+                        }
+
                         Button(action: {
                             appState.measureLatency()
                         }) {
@@ -110,6 +128,8 @@ public struct ServerListView: View {
                 switch sheet {
                 case .addServer:
                     AddServerSheet(appState: appState)
+                case .sshManager(let host):
+                    SshServerManagementView(appState: appState, initialHost: host)
                 case .detail(let profile):
                     ServerDetailView(appState: appState, profile: profile)
                 case .share(let profile):

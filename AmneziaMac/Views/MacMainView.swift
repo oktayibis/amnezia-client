@@ -5,6 +5,7 @@ import AmneziaCore
 public enum MacTab: String, CaseIterable, Identifiable {
     case dashboard = "Dashboard"
     case servers = "Servers"
+    case sshManager = "Server Manager (SSH)"
     case settings = "Settings"
 
     public var id: String { rawValue }
@@ -13,6 +14,7 @@ public enum MacTab: String, CaseIterable, Identifiable {
         switch self {
         case .dashboard: return "bolt.shield.fill"
         case .servers: return "server.rack"
+        case .sshManager: return "terminal.fill"
         case .settings: return "gearshape.fill"
         }
     }
@@ -157,6 +159,8 @@ public struct MacMainView: View {
             }
         case .servers:
             MacServerListView(appState: appState)
+        case .sshManager:
+            MacSshServerManagerView(appState: appState)
         case .settings:
             MacSettingsView(appState: appState)
         }
