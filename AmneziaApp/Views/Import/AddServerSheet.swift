@@ -12,12 +12,14 @@ public struct AddServerSheet: View {
         case qrScanner
         case photoPicker
         case manualInput
+        case sshManager
 
         var id: String {
             switch self {
             case .qrScanner: return "qrScanner"
             case .photoPicker: return "photoPicker"
             case .manualInput: return "manualInput"
+            case .sshManager: return "sshManager"
             }
         }
     }
@@ -92,6 +94,16 @@ public struct AddServerSheet: View {
                         ) {
                             isDocumentPickerPresented = true
                         }
+
+                        // 6. Connect to Server via SSH (Install AmneziaWG & Create Users)
+                        actionCard(
+                            icon: "terminal.fill",
+                            iconColor: .cyan,
+                            title: "Manage Server & Create Users (SSH)",
+                            subtitle: "Install AmneziaWG 3.1 or create VPN users via SSH"
+                        ) {
+                            activeSheet = .sshManager
+                        }
                     }
                     .padding(.horizontal, 20)
 
@@ -123,6 +135,8 @@ public struct AddServerSheet: View {
                     ManualUrlInputView(appState: appState) {
                         dismiss()
                     }
+                case .sshManager:
+                    SshServerManagementView(appState: appState)
                 }
             }
             .fileImporter(

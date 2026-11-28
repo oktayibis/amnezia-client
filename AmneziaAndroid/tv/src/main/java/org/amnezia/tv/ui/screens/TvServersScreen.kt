@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -80,6 +81,7 @@ fun TvServersScreen(
     val clipboardManager = LocalClipboardManager.current
 
     var showAddDialog by remember { mutableStateOf(false) }
+    var showServerManagementDialog by remember { mutableStateOf(false) }
     var initialDialogText by remember { mutableStateOf("") }
     var profileToDelete by remember { mutableStateOf<ServerProfile?>(null) }
     var feedbackMessage by remember { mutableStateOf<String?>(null) }
@@ -155,6 +157,12 @@ fun TvServersScreen(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TvFocusableButton(
+                    text = "MANAGE SERVER (SSH)",
+                    icon = Icons.Default.Terminal,
+                    isPrimary = false,
+                    onClick = { showServerManagementDialog = true }
+                )
                 TvFocusableButton(
                     text = "PASTE CLIPBOARD",
                     icon = Icons.Default.ContentPaste,
@@ -358,6 +366,13 @@ fun TvServersScreen(
             appState = appState,
             initialText = initialDialogText,
             onDismiss = { showAddDialog = false }
+        )
+    }
+
+    if (showServerManagementDialog) {
+        TvServerManagementDialog(
+            appState = appState,
+            onDismiss = { showServerManagementDialog = false }
         )
     }
 

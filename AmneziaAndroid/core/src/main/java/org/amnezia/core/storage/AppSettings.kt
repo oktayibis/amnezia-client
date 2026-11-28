@@ -33,6 +33,18 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_SIMULATED, false)
         set(value) = prefs.edit().putBoolean(KEY_SIMULATED, value).apply()
 
+    var lastSshHost: String
+        get() = prefs.getString(KEY_SSH_HOST, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_SSH_HOST, value.trim()).apply()
+
+    var lastSshPort: Int
+        get() = prefs.getInt(KEY_SSH_PORT, 22)
+        set(value) = prefs.edit().putInt(KEY_SSH_PORT, value.coerceIn(1, 65535)).apply()
+
+    var lastSshUsername: String
+        get() = prefs.getString(KEY_SSH_USERNAME, "root") ?: "root"
+        set(value) = prefs.edit().putString(KEY_SSH_USERNAME, value.trim().ifEmpty { "root" }).apply()
+
     /** DNS servers to push into the tunnel, or null to use the servers from the profile. */
     fun resolveDnsOverride(): List<String>? {
         return when (val provider = dnsProvider) {
@@ -53,5 +65,8 @@ class AppSettings(context: Context) {
         private const val KEY_CONNECT_ON_LAUNCH = "connect_on_launch"
         private const val KEY_PRIVACY_ACCEPTED = "privacy_notice_accepted"
         private const val KEY_SIMULATED = "simulated_tunnel_debug"
+        private const val KEY_SSH_HOST = "last_ssh_host"
+        private const val KEY_SSH_PORT = "last_ssh_port"
+        private const val KEY_SSH_USERNAME = "last_ssh_username"
     }
 }

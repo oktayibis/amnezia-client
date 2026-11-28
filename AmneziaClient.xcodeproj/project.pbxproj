@@ -9,8 +9,10 @@
 /* Begin PBXBuildFile section */
 		021DABFAC5FED29D14606EFE /* TunnelService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B83283CF0C4B33C9E06620B /* TunnelService.swift */; };
 		02EC90AEF9ADC432A4D78081 /* NetworkExtension.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 00F47ABB0F1912DA5B27E903 /* NetworkExtension.framework */; };
+		051A747556D90C0D1398BF8A /* SshCredentialsStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = F62B86403B8D190F9A03BCB1 /* SshCredentialsStorage.swift */; };
 		07ED5DE87F8BD0C6F44DEE28 /* ServerListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 883847ED651D0E0117E1EBF0 /* ServerListView.swift */; };
 		0A9E2EFF01AF8EC3FD366047 /* AmneziaCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 02045E1AC133101530CDF8C1 /* AmneziaCore.framework */; };
+		13F6E9ABE03B0F79CEFB6C03 /* SshServerModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 644D2932FBD2179DCC5F9CF5 /* SshServerModels.swift */; };
 		16F14A978BC7BA5972CB31AA /* ZlibHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 035AE0E70FF1A2FA1E2A344F /* ZlibHelper.swift */; };
 		17B8289A29A27E4198D34BFD /* Vision.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CFEACDCA6511CD49B00C8D83 /* Vision.framework */; };
 		18B1D900444BBE8B71C8BF60 /* QrPhotoPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C2E4CD7EA61B9CC6DC2353B /* QrPhotoPickerView.swift */; };
@@ -35,17 +37,21 @@
 		4B95A32FE1FA06CBCD054710 /* NetworkExtension.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 00F47ABB0F1912DA5B27E903 /* NetworkExtension.framework */; };
 		4CE0DB3E4DCD337D1B53D9DE /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = EDBDEDF082475B633A1491B5 /* PrivacyInfo.xcprivacy */; };
 		4EE66B5A1B545A37808C2155 /* StatusPill.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDCA533F550747842C8274D7 /* StatusPill.swift */; };
+		50EB110B11E3CBD34E60A05D /* NativeSshSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE003F6B440C8E7FB9D9A9CC /* NativeSshSession.swift */; };
 		5238A23FCB0DAFD1E6A23C71 /* AmneziaCoreMac.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7D439E7AA879F1F7C3578F20 /* AmneziaCoreMac.framework */; };
 		52485801B3B200FE658A990B /* UapiStatistics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71096A719441CA728F2666DC /* UapiStatistics.swift */; };
 		576D70CC80F609D15E71DC64 /* Network.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B156892A980CB1FE53F75532 /* Network.framework */; };
+		58816F05CA62CE5806EC8416 /* AmneziaServerManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4788B7B1DFC7CB61ACE9210 /* AmneziaServerManager.swift */; };
 		59DDAB384639772506CDCAC0 /* AmneziaUrlDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1690A39F1D5151B4587475B2 /* AmneziaUrlDecoder.swift */; };
 		5EA19DC76B646E83033A5A3D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D6D6015CCEE5BB3076130715 /* Assets.xcassets */; };
 		5F689DE316A6D4014B51ABD4 /* NetworkExtension.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 00F47ABB0F1912DA5B27E903 /* NetworkExtension.framework */; };
 		60C7077A3D24EC9F340C4F86 /* ServerProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51F87BF2C5753D8066BF2774 /* ServerProfile.swift */; };
 		62C6D728D69ADFB60F53D2C2 /* LiveTrafficStatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08330B630C75604B931A2B0D /* LiveTrafficStatsView.swift */; };
+		62E644EDD58C87452E39D157 /* SshServerManagementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F221E1DBFFA9249E221B7910 /* SshServerManagementView.swift */; };
 		6309A097C24DA0A55974A31C /* PacketTunnelProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B7652E1123C130159191656 /* PacketTunnelProvider.swift */; };
 		64B8E35EEF71E549B59BF085 /* NetworkExtension.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 00F47ABB0F1912DA5B27E903 /* NetworkExtension.framework */; };
 		6989ED6AF41FD6CAC0B4D52C /* DnsProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E40D833721188EB9F9E7CBA /* DnsProvider.swift */; };
+		6E6306189093CA8C6D2BE45C /* MacSshServerManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BF5A192921352A987466163 /* MacSshServerManagerView.swift */; };
 		6EA9051C6412FA4C236DDCA0 /* NetworkExtensionTunnelService.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEC17D30CB6877D7CFCED4ED /* NetworkExtensionTunnelService.swift */; };
 		7072C320EF9E9B22A2812385 /* PacketTunnelProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B7652E1123C130159191656 /* PacketTunnelProvider.swift */; };
 		72712153793E51C34A951F1E /* UapiStatistics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71096A719441CA728F2666DC /* UapiStatistics.swift */; };
@@ -56,7 +62,9 @@
 		81A4FDB84193E998E1B80812 /* LatencyProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5E69B49F3E6CC74BE96EA74 /* LatencyProbe.swift */; };
 		81DF14BFC165373440F7AB64 /* ProfileStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = D46D9E42839FED9ACE46FE5C /* ProfileStorage.swift */; };
 		822128856AF685C1C383B6A4 /* AmneziaUrlDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1690A39F1D5151B4587475B2 /* AmneziaUrlDecoder.swift */; };
+		84958E681617546146787A78 /* AmneziaServerManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4788B7B1DFC7CB61ACE9210 /* AmneziaServerManager.swift */; };
 		84A5E08361B1CE964DFCA40F /* DnsProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E40D833721188EB9F9E7CBA /* DnsProvider.swift */; };
+		851C8F31D14D48BA1937DB94 /* AmneziaServerManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44D662870D60131C2EF5FD0C /* AmneziaServerManagerTests.swift */; };
 		856F4E53D571CAD2020E2F62 /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 089DBCCB5FCEA6C145FBCA11 /* libz.tbd */; };
 		872CF6C5982A78A0653A38A6 /* PhotosUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 595EDAFD9D27F10EEE5A8114 /* PhotosUI.framework */; };
 		88005800053D326E5E03D029 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C2C3895C3250EB2353324B41 /* PrivacyInfo.xcprivacy */; };
@@ -71,7 +79,9 @@
 		A094EBD239A4FFAB4880B199 /* WgQuickConfigParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D3F3A80A1C75520F4352DD8 /* WgQuickConfigParser.swift */; };
 		A6D12B422050A2EB4739BCDD /* ZlibHelperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADAD3EE92A7DF0B93DFD047B /* ZlibHelperTests.swift */; };
 		A9570A361C9E039859F89C40 /* WireGuardKit in Frameworks */ = {isa = PBXBuildFile; productRef = 174A8C9B9FB0E528D8550ADC /* WireGuardKit */; };
+		AE62E423DE01410DF97CCD10 /* SshServerModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 644D2932FBD2179DCC5F9CF5 /* SshServerModels.swift */; };
 		B2A63FBDD42FEB1C7807F9DA /* HapticFeedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6788D15972FD24CB01FBB79 /* HapticFeedback.swift */; };
+		B42ACCD5504DABDEC5206CFE /* SshCredentialsStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = F62B86403B8D190F9A03BCB1 /* SshCredentialsStorage.swift */; };
 		B4A9A6A8BDD0A9038B564637 /* UniformTypeIdentifiers.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7E3A7A67E7E8A39EFA88E39B /* UniformTypeIdentifiers.framework */; };
 		B982EF5E7FCBEA4B8D3C39C0 /* AmneziaCoreMac.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7D439E7AA879F1F7C3578F20 /* AmneziaCoreMac.framework */; };
 		BA528F0F5862CAF42CE0F97A /* NetworkExtensionTunnelService.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEC17D30CB6877D7CFCED4ED /* NetworkExtensionTunnelService.swift */; };
@@ -79,6 +89,7 @@
 		C0B6B5264C1EBEB41240552A /* UapiStatisticsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AE28674B264BD85DE7CEC8F /* UapiStatisticsTests.swift */; };
 		C233CBC67ABE476A14146187 /* NetworkDiagnosticsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FD08136DCE14668DD3122EF /* NetworkDiagnosticsService.swift */; };
 		C2EF8BBAAF9F8D024650BF9F /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05315DAAB29D3F5A666B6D67 /* AppState.swift */; };
+		C8586A5DD160ECDF0F2C4595 /* NativeSshSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE003F6B440C8E7FB9D9A9CC /* NativeSshSession.swift */; };
 		CA07658DFF730AAF84B2C88A /* MacServerListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1BCBBD2E2736BD064D72EF2 /* MacServerListView.swift */; };
 		CAFB900262CB136CDC3FADD8 /* QrCodeChunkAssembler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89456F2EC51D8A783D6BAAAB /* QrCodeChunkAssembler.swift */; };
 		CB02134468DA7BB83766DED1 /* AmneziaMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED23234609D48DC4F358A197 /* AmneziaMacApp.swift */; };
@@ -253,6 +264,8 @@
 		2D3F3A80A1C75520F4352DD8 /* WgQuickConfigParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WgQuickConfigParser.swift; sourceTree = "<group>"; };
 		39FE61C886F11C0DBCA840BA /* WgQuickConfigParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WgQuickConfigParserTests.swift; sourceTree = "<group>"; };
 		44A3F8333DE205ED1A9C530A /* PrivacyNoticeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyNoticeView.swift; sourceTree = "<group>"; };
+		44D662870D60131C2EF5FD0C /* AmneziaServerManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmneziaServerManagerTests.swift; sourceTree = "<group>"; };
+		4BF5A192921352A987466163 /* MacSshServerManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSshServerManagerView.swift; sourceTree = "<group>"; };
 		502B1572889A8A9276C1609C /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		51F87BF2C5753D8066BF2774 /* ServerProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerProfile.swift; sourceTree = "<group>"; };
 		52B690367FE9641E4EDC0EA6 /* NetworkToolsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkToolsView.swift; sourceTree = "<group>"; };
@@ -264,6 +277,7 @@
 		5C2E4CD7EA61B9CC6DC2353B /* QrPhotoPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QrPhotoPickerView.swift; sourceTree = "<group>"; };
 		5CEB95366709BB8A2A7A9A51 /* AmneziaTunnel.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = AmneziaTunnel.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		6273263B1E4E1A2B797913D2 /* ServerDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerDetailView.swift; sourceTree = "<group>"; };
+		644D2932FBD2179DCC5F9CF5 /* SshServerModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SshServerModels.swift; sourceTree = "<group>"; };
 		65E96FA2ECF36A75CE7E343D /* AmneziaTunnelMac.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AmneziaTunnelMac.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		65ED719C30739DCF5E5EE641 /* ConnectionStatusCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionStatusCard.swift; sourceTree = "<group>"; };
 		6B83283CF0C4B33C9E06620B /* TunnelService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelService.swift; sourceTree = "<group>"; };
@@ -304,8 +318,12 @@
 		E95B7F773F00A27536D7AA14 /* AmneziaTunnel.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AmneziaTunnel.entitlements; sourceTree = "<group>"; };
 		ED23234609D48DC4F358A197 /* AmneziaMacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmneziaMacApp.swift; sourceTree = "<group>"; };
 		EDBDEDF082475B633A1491B5 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		EE003F6B440C8E7FB9D9A9CC /* NativeSshSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeSshSession.swift; sourceTree = "<group>"; };
 		EEC17D30CB6877D7CFCED4ED /* NetworkExtensionTunnelService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkExtensionTunnelService.swift; sourceTree = "<group>"; };
+		F221E1DBFFA9249E221B7910 /* SshServerManagementView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SshServerManagementView.swift; sourceTree = "<group>"; };
+		F4788B7B1DFC7CB61ACE9210 /* AmneziaServerManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmneziaServerManager.swift; sourceTree = "<group>"; };
 		F5E69B49F3E6CC74BE96EA74 /* LatencyProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LatencyProbe.swift; sourceTree = "<group>"; };
+		F62B86403B8D190F9A03BCB1 /* SshCredentialsStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SshCredentialsStorage.swift; sourceTree = "<group>"; };
 		F6742E492CB31D188915E046 /* MacSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSettingsView.swift; sourceTree = "<group>"; };
 		F83C107ECF957D7BD7341B3D /* GlassCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassCard.swift; sourceTree = "<group>"; };
 		FB8AEFD997C261AF28C6C290 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
@@ -461,6 +479,7 @@
 		638FD9FAC2817351D7776E08 /* AmneziaCoreTests */ = {
 			isa = PBXGroup;
 			children = (
+				44D662870D60131C2EF5FD0C /* AmneziaServerManagerTests.swift */,
 				0F401AF6B2A4B70C6F6E1060 /* AmneziaUrlDecoderTests.swift */,
 				E0DB218DB1A4804B726D50E4 /* ProfileStorageTests.swift */,
 				D003F46FE4E8D36956ABB69E /* QrChunkAssemblerTests.swift */,
@@ -478,6 +497,7 @@
 				6273263B1E4E1A2B797913D2 /* ServerDetailView.swift */,
 				883847ED651D0E0117E1EBF0 /* ServerListView.swift */,
 				C90E403C517C70B9D0EFB382 /* ServerShareQrView.swift */,
+				F221E1DBFFA9249E221B7910 /* SshServerManagementView.swift */,
 			);
 			path = Servers;
 			sourceTree = "<group>";
@@ -512,6 +532,7 @@
 			isa = PBXGroup;
 			children = (
 				B1BCBBD2E2736BD064D72EF2 /* MacServerListView.swift */,
+				4BF5A192921352A987466163 /* MacSshServerManagerView.swift */,
 			);
 			path = Servers;
 			sourceTree = "<group>";
@@ -636,6 +657,17 @@
 			path = Views;
 			sourceTree = "<group>";
 		};
+		E848DAC00DD72AB5F23E907E /* ServerManagement */ = {
+			isa = PBXGroup;
+			children = (
+				F4788B7B1DFC7CB61ACE9210 /* AmneziaServerManager.swift */,
+				EE003F6B440C8E7FB9D9A9CC /* NativeSshSession.swift */,
+				F62B86403B8D190F9A03BCB1 /* SshCredentialsStorage.swift */,
+				644D2932FBD2179DCC5F9CF5 /* SshServerModels.swift */,
+			);
+			path = ServerManagement;
+			sourceTree = "<group>";
+		};
 		F0F6D91640FC5AAEE9A76239 /* Import */ = {
 			isa = PBXGroup;
 			children = (
@@ -653,6 +685,7 @@
 				148250FE2BBE0E398E5BEF14 /* Info.plist */,
 				A3BEA5E903766029BE0DE3D8 /* Models */,
 				D516A18F636C47C342D19F0C /* Parsers */,
+				E848DAC00DD72AB5F23E907E /* ServerManagement */,
 				908ACD9A92988314D89DFE80 /* Storage */,
 				41B1C33F1B8FFE3AB47CEAE2 /* Tunnel */,
 			);
@@ -1006,6 +1039,7 @@
 				07ED5DE87F8BD0C6F44DEE28 /* ServerListView.swift in Sources */,
 				F8BA4E190E57E7382C62C0A0 /* ServerShareQrView.swift in Sources */,
 				E6A5EDC9723402466F6EC690 /* SettingsView.swift in Sources */,
+				62E644EDD58C87452E39D157 /* SshServerManagementView.swift in Sources */,
 				4EE66B5A1B545A37808C2155 /* StatusPill.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1039,6 +1073,7 @@
 				3ACBF4B0A02C76835C0D7AE8 /* MacPrivacyNoticeView.swift in Sources */,
 				CA07658DFF730AAF84B2C88A /* MacServerListView.swift in Sources */,
 				3B63DC848833262D28F72301 /* MacSettingsView.swift in Sources */,
+				6E6306189093CA8C6D2BE45C /* MacSshServerManagerView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1046,6 +1081,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				851C8F31D14D48BA1937DB94 /* AmneziaServerManagerTests.swift in Sources */,
 				E3576870E4579478411B3D9F /* AmneziaUrlDecoderTests.swift in Sources */,
 				3C73FEF217334ACD233BC237 /* ProfileStorageTests.swift in Sources */,
 				DB4E8D2DD709F5F40AE69794 /* QrChunkAssemblerTests.swift in Sources */,
@@ -1059,16 +1095,20 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				58816F05CA62CE5806EC8416 /* AmneziaServerManager.swift in Sources */,
 				59DDAB384639772506CDCAC0 /* AmneziaUrlDecoder.swift in Sources */,
 				9B540AED8FCD490A46FEBDEF /* AwgParameters.swift in Sources */,
 				1F2FDBE31F6475030EF54524 /* ConnectionState.swift in Sources */,
 				84A5E08361B1CE964DFCA40F /* DnsProvider.swift in Sources */,
 				F5499CC1404FC187CAEB01F4 /* LatencyProbe.swift in Sources */,
+				C8586A5DD160ECDF0F2C4595 /* NativeSshSession.swift in Sources */,
 				C233CBC67ABE476A14146187 /* NetworkDiagnosticsService.swift in Sources */,
 				BA528F0F5862CAF42CE0F97A /* NetworkExtensionTunnelService.swift in Sources */,
 				DFE608B552480B282C86425A /* ProfileStorage.swift in Sources */,
 				93D31BB38145A179DAB42A98 /* QrCodeChunkAssembler.swift in Sources */,
 				D61EA49DCF13F8F0A60031C7 /* ServerProfile.swift in Sources */,
+				051A747556D90C0D1398BF8A /* SshCredentialsStorage.swift in Sources */,
+				13F6E9ABE03B0F79CEFB6C03 /* SshServerModels.swift in Sources */,
 				75989853A85FC374D725FD18 /* TunnelService.swift in Sources */,
 				52485801B3B200FE658A990B /* UapiStatistics.swift in Sources */,
 				BD07438188B7DE623E529D77 /* WgQuickConfigParser.swift in Sources */,
@@ -1080,16 +1120,20 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				84958E681617546146787A78 /* AmneziaServerManager.swift in Sources */,
 				822128856AF685C1C383B6A4 /* AmneziaUrlDecoder.swift in Sources */,
 				88232263A0FE4CD92D179789 /* AwgParameters.swift in Sources */,
 				FF49759D0812F82E78B61931 /* ConnectionState.swift in Sources */,
 				6989ED6AF41FD6CAC0B4D52C /* DnsProvider.swift in Sources */,
 				81A4FDB84193E998E1B80812 /* LatencyProbe.swift in Sources */,
+				50EB110B11E3CBD34E60A05D /* NativeSshSession.swift in Sources */,
 				FA9B5813E997121008FC288F /* NetworkDiagnosticsService.swift in Sources */,
 				6EA9051C6412FA4C236DDCA0 /* NetworkExtensionTunnelService.swift in Sources */,
 				81DF14BFC165373440F7AB64 /* ProfileStorage.swift in Sources */,
 				CAFB900262CB136CDC3FADD8 /* QrCodeChunkAssembler.swift in Sources */,
 				60C7077A3D24EC9F340C4F86 /* ServerProfile.swift in Sources */,
+				B42ACCD5504DABDEC5206CFE /* SshCredentialsStorage.swift in Sources */,
+				AE62E423DE01410DF97CCD10 /* SshServerModels.swift in Sources */,
 				021DABFAC5FED29D14606EFE /* TunnelService.swift in Sources */,
 				72712153793E51C34A951F1E /* UapiStatistics.swift in Sources */,
 				A094EBD239A4FFAB4880B199 /* WgQuickConfigParser.swift in Sources */,
