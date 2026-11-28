@@ -166,19 +166,25 @@ class SshServerManager(
 
         val wgConfB64 = encodeBase64SingleLine(updatedWgConf.toByteArray(Charsets.UTF_8))
         val clientsB64 = encodeBase64SingleLine(updatedClientsTable.toByteArray(Charsets.UTF_8))
+        val pskB64 = encodeBase64SingleLine(psk.toByteArray(Charsets.UTF_8))
 
         val applyScript = """
             set -e
             docker exec "$container" sh -c '
                 printf "%s" "$wgConfB64" | base64 -d > /opt/amnezia/awg/wg0.conf.tmp && mv /opt/amnezia/awg/wg0.conf.tmp /opt/amnezia/awg/wg0.conf
                 printf "%s" "$clientsB64" | base64 -d > /opt/amnezia/awg/clientsTable.tmp && mv /opt/amnezia/awg/clientsTable.tmp /opt/amnezia/awg/clientsTable
-                chmod 600 /opt/amnezia/awg/wg0.conf
-                if command -v awg >/dev/null 2>&1 && command -v awg-quick >/dev/null 2>&1; then
-                    awg-quick strip /opt/amnezia/awg/wg0.conf > /tmp/wg0.strip && awg syncconf wg0 /tmp/wg0.strip && rm -f /tmp/wg0.strip
-                elif command -v wg >/dev/null 2>&1 && command -v wg-quick >/dev/null 2>&1; then
-                    wg-quick strip /opt/amnezia/awg/wg0.conf > /tmp/wg0.strip && wg syncconf wg0 /tmp/wg0.strip && rm -f /tmp/wg0.strip
+                chmod 600 /opt/amnezia/awg/wg0.conf /opt/amnezia/awg/clientsTable
+                if [ ! -s /opt/amnezia/awg/wireguard_psk.key ]; then
+                    printf "%s" "$pskB64" | base64 -d > /opt/amnezia/awg/wireguard_psk.key
+                    chmod 600 /opt/amnezia/awg/wireguard_psk.key
                 fi
             '
+            if ! docker exec "$container" sh -c '
+                (awg set wg0 peer "$clientPubKey" preshared-key /opt/amnezia/awg/wireguard_psk.key allowed-ips "$clientIp/32" 2>/dev/null) ||
+                (awg-quick strip /opt/amnezia/awg/wg0.conf > /tmp/wg0.strip 2>/dev/null && awg syncconf wg0 /tmp/wg0.strip 2>/dev/null && rm -f /tmp/wg0.strip)
+            '; then
+                docker restart "$container" >/dev/null 2>&1 || true
+            fi
         """.trimIndent()
 
         val applyRes = executor.execute(applyScript)
@@ -233,14 +239,15 @@ class SshServerManager(
             docker exec "$container" sh -c '
                 printf "%s" "$wgConfB64" | base64 -d > /opt/amnezia/awg/wg0.conf.tmp && mv /opt/amnezia/awg/wg0.conf.tmp /opt/amnezia/awg/wg0.conf
                 printf "%s" "$clientsB64" | base64 -d > /opt/amnezia/awg/clientsTable.tmp && mv /opt/amnezia/awg/clientsTable.tmp /opt/amnezia/awg/clientsTable
-                chmod 600 /opt/amnezia/awg/wg0.conf
-                (awg set wg0 peer "$targetId" remove || wg set wg0 peer "$targetId" remove) 2>/dev/null || true
-                if command -v awg >/dev/null 2>&1 && command -v awg-quick >/dev/null 2>&1; then
-                    awg-quick strip /opt/amnezia/awg/wg0.conf > /tmp/wg0.strip && awg syncconf wg0 /tmp/wg0.strip && rm -f /tmp/wg0.strip
-                elif command -v wg >/dev/null 2>&1 && command -v wg-quick >/dev/null 2>&1; then
-                    wg-quick strip /opt/amnezia/awg/wg0.conf > /tmp/wg0.strip && wg syncconf wg0 /tmp/wg0.strip && rm -f /tmp/wg0.strip
-                fi
+                chmod 600 /opt/amnezia/awg/wg0.conf /opt/amnezia/awg/clientsTable
             '
+            if ! docker exec "$container" sh -c '
+                (awg set wg0 peer "$targetId" remove 2>/dev/null) ||
+                (wg set wg0 peer "$targetId" remove 2>/dev/null) ||
+                (awg-quick strip /opt/amnezia/awg/wg0.conf > /tmp/wg0.strip 2>/dev/null && awg syncconf wg0 /tmp/wg0.strip 2>/dev/null && rm -f /tmp/wg0.strip)
+            '; then
+                docker restart "$container" >/dev/null 2>&1 || true
+            fi
         """.trimIndent()
 
         val res = executor.execute(script)
