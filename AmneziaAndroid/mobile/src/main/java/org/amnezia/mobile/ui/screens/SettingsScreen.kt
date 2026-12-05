@@ -58,7 +58,7 @@ import org.amnezia.mobile.BuildConfig
 import org.amnezia.mobile.ui.components.GlassCard
 import org.amnezia.mobile.viewmodel.MobileAppState
 
-private const val REPOSITORY_URL = "https://github.com/oktayibis/amnezia-clinet"
+private const val REPOSITORY_URL = "https://github.com/oktayibis/amnezia-client"
 
 @Composable
 fun SettingsScreen(

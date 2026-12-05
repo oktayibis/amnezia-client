@@ -38,7 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.amnezia.mobile.ui.components.GlassCard
 
-const val PRIVACY_POLICY_URL = "https://github.com/oktayibis/amnezia-clinet/blob/main/PRIVACY.md"
+const val PRIVACY_POLICY_URL = "https://github.com/oktayibis/amnezia-client/blob/main/PRIVACY.md"
 
 /**
  * First-launch disclosure required by the Google Play VpnService policy: what the app does

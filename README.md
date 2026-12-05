@@ -133,8 +133,8 @@ xcodebuild -project AmneziaClient.xcodeproj -scheme AmneziaCoreTests -destinatio
 `AmneziaAndroid/` contains the Kotlin / Jetpack Compose counterpart with the same dark glassmorphic design system:
 
 - `core` — shared models, `vpn://` / wg-quick parsers, `ProfileStorage`, `AppSettings`, the foreground `VpnService` (`AmneziaVpnService`) and the `RealTunnelService` facade.
-- `mobile` — phone app (`com.oktayibis.awgconnect`): QR scanning (CameraX + ML Kit), file / URL / clipboard import, DNS override, connect-on-launch.
-- `tv` — Android TV app (`com.oktayibis.awgconnect.tv`): D-pad navigable Leanback UI with file / URL import.
+- `mobile` — phone & tablet app (`com.oktayibis.awgconnect`): QR scanning (CameraX + ML Kit), file / URL / clipboard import, SSH VPS manager, DNS override, connect-on-launch.
+- `tv` — Android TV app (`com.oktayibis.awgconnect`, Leanback Multi-AAB): D-pad navigable Leanback UI with file / URL import and SSH VPS manager.
 
 ```bash
 cd AmneziaAndroid
@@ -143,10 +143,7 @@ cd AmneziaAndroid
 ./gradlew :mobile:bundleRelease :tv:bundleRelease   # Play Store AABs (R8 enabled)
 ```
 
-Release builds are signed only when `keystore.properties` exists (see `keystore.properties.example`); otherwise an unsigned bundle is produced for CI.
-
-> [!WARNING]
-> On all platforms the tunnel engine (WireGuard / AmneziaWG packet processing) is **not yet integrated**. The apps build, import configs, request system VPN permission and create the TUN interface, but no traffic is encrypted or forwarded. See `docs/store-review-analysis.md` for the integration work packages (`amneziawg-apple` for Apple, `amneziawg-android` for Android) before any store submission.
+Release builds are signed only when `keystore.properties` exists (see `keystore.properties.example`); otherwise an unsigned bundle is produced for CI. Native AmneziaWG (`amneziawg-go`) packet encryption and 16 KB page alignment are integrated across all targets.
 
 ---
 

@@ -23,7 +23,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // CI passes these from the release tag (see .github/workflows/release.yml).
-        versionCode = providers.gradleProperty("appVersionCode").orNull?.toInt() ?: 1
+        // Scheme: (major*1_000_000 + minor*1_000 + patch)*10 (+0 for mobile, +1 for TV).
+        versionCode = providers.gradleProperty("appVersionCode").orNull?.toInt() ?: 10
         versionName = providers.gradleProperty("appVersionName").orNull ?: "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -47,6 +48,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
             if (hasReleaseKeystore) {
                 signingConfig = signingConfigs.getByName("release")
             }
