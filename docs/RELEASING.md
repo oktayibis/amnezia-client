@@ -9,7 +9,7 @@ git push origin v1.2.0
 ```
 
 - `v1.2.0` → normal release, `v1.2.0-beta.1` → pre-release.
-- `versionName` tag'den gelir (`1.2.0`), `versionCode` = `major*1000000 + minor*1000 + patch` (`1002000`). Aynı temel sürümün pre-release'leri aynı `versionCode`'u paylaşır.
+- `versionName` tag'den gelir (`1.2.0`). Telefon ve Android TV tek Google Play uygulaması (`com.oktayibis.awgconnect`) altında yayınlandığı için ayrık `versionCode` alır: `mobile` = `(major*1000000 + minor*1000 + patch) * 10` (`10020000`), `tv` = `mobile + 1` (`10020001`). Aynı temel sürümün pre-release'leri aynı `versionCode`'u paylaşır.
 
 ## Çıktılar
 
@@ -31,6 +31,7 @@ Repo → Settings → Secrets and variables → Actions:
 | `ANDROID_KEYSTORE_PASSWORD` | Keystore şifresi |
 | `ANDROID_KEY_ALIAS` | Anahtar alias'ı (ör. `upload`) |
 | `ANDROID_KEY_PASSWORD` | Anahtar şifresi |
+| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | *(İsteğe bağlı)* Google Play Console API Service Account JSON içeriği. Tanımlandığında `.aab` paketleri otomatik olarak Internal Testing (`internal` ve `tv:internal`) kanalına yüklenir. İlk `.aab` Google Play kuralları gereği Play Console'dan bir kez elle yüklenmelidir. |
 
 | `MACOS_CERTIFICATE_P12_BASE64` | İmza sertifikası + özel anahtar: Anahtar Zinciri → sertifika → Dışa Aktar (.p12), sonra `base64 -i cert.p12` |
 | `MACOS_CERTIFICATE_PASSWORD` | .p12 dışa aktarılırken verilen şifre |

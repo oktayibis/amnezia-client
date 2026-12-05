@@ -17,12 +17,16 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.oktayibis.awgconnect.tv"
+        // Shares the same Play Store applicationId as :mobile so Phone, Tablet, and
+        // Android TV are distributed under one Google Play app via Multi-AAB / TV form factor.
+        applicationId = "com.oktayibis.awgconnect"
         minSdk = 24
         // Google Play requires API 34+ for Android TV; 35 keeps us ahead of the 2026 deadline.
         targetSdk = 35
-        // CI passes these from the release tag (see .github/workflows/release.yml).
-        versionCode = providers.gradleProperty("appVersionCode").orNull?.toInt() ?: 1
+        // CI passes appVersionCode (mobile) and tvVersionCode (mobile + 1) so both AABs
+        // have distinct versionCodes and Leanback devices prefer the TV bundle.
+        val baseVersionCode = providers.gradleProperty("appVersionCode").orNull?.toInt() ?: 10
+        versionCode = providers.gradleProperty("tvVersionCode").orNull?.toInt() ?: (baseVersionCode + 1)
         versionName = providers.gradleProperty("appVersionName").orNull ?: "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -46,6 +50,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
             if (hasReleaseKeystore) {
                 signingConfig = signingConfigs.getByName("release")
             }

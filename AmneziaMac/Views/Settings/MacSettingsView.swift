@@ -142,7 +142,7 @@ public struct MacSettingsView: View {
                                 Text("Privacy Policy")
                                     .foregroundColor(.white)
                                 Spacer()
-                                Link("Online Policy", destination: URL(string: "https://github.com/oktayibis/amnezia-clinet/blob/main/PRIVACY.md")!)
+                                Link("Online Policy", destination: URL(string: "https://github.com/oktayibis/amnezia-client/blob/main/PRIVACY.md")!)
                             }
 
                             Divider()
@@ -151,7 +151,7 @@ public struct MacSettingsView: View {
                                 Text("Open Source Project")
                                     .foregroundColor(.white)
                                 Spacer()
-                                Link("GitHub Repository", destination: URL(string: "https://github.com/oktayibis/amnezia-clinet")!)
+                                Link("GitHub Repository", destination: URL(string: "https://github.com/oktayibis/amnezia-client")!)
                             }
                         }
                         .font(.system(size: 12))

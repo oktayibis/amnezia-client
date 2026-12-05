@@ -38,14 +38,16 @@ jobs:
             exit 1
           fi
           MAJOR=${BASH_REMATCH[1]} MINOR=${BASH_REMATCH[2]} PATCH=${BASH_REMATCH[3]}
-          if (( MINOR > 999 || PATCH > 999 )); then
-            echo "::error::Minor and patch must be <= 999 to fit the versionCode scheme"
+          if (( MAJOR > 213 || MINOR > 999 || PATCH > 999 )); then
+            echo "::error::Version out of bounds for Play versionCode (major <= 213, minor/patch <= 999)"
             exit 1
           fi
-          # Monotonic Play-compatible code: 1.2.3 -> 1002003. Pre-releases share their
-          # base version's code, so only one of them can ever be uploaded to a store.
+          # Monotonic Play Multi-AAB scheme: 0.3.1 -> mobile 30010, TV 30011.
+          # Sharing com.oktayibis.awgconnect requires distinct versionCodes per form factor.
+          BASE_CODE=$(( (MAJOR * 1000000 + MINOR * 1000 + PATCH) * 10 ))
           echo "name=${TAG#v}" >> "$GITHUB_OUTPUT"
-          echo "code=$(( MAJOR * 1000000 + MINOR * 1000 + PATCH ))" >> "$GITHUB_OUTPUT"
+          echo "mobile_code=${BASE_CODE}" >> "$GITHUB_OUTPUT"
+          echo "tv_code=$(( BASE_CODE + 1 ))" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-java@v4
         with:
@@ -82,7 +84,8 @@ jobs:
           :mobile:assembleRelease :mobile:bundleRelease
           :tv:assembleRelease :tv:bundleRelease
           -PappVersionName=${{ steps.version.outputs.name }}
-          -PappVersionCode=${{ steps.version.outputs.code }}
+          -PappVersionCode=${{ steps.version.outputs.mobile_code }}
+          -PtvVersionCode=${{ steps.version.outputs.tv_code }}
 
       - name: Collect artifacts
         run: |
@@ -223,7 +226,7 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: Create release
+      - name: Create or update release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -231,8 +234,76 @@ jobs:
           sha256sum * > SHA256SUMS.txt
           PRERELEASE=""
           [[ "$GITHUB_REF_NAME" == *-* ]] && PRERELEASE="--prerelease"
-          gh release create "$GITHUB_REF_NAME" * \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "AWG Connect ${GITHUB_REF_NAME}" \
-            --generate-notes \
-            $PRERELEASE
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" * --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$GITHUB_REF_NAME" * \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "AWG Connect ${GITHUB_REF_NAME}" \
+              --generate-notes \
+              $PRERELEASE
+          fi
+
+  play-store:
+    name: Upload to Google Play (Internal)
+    needs: [android]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Play Store credentials
+        id: creds
+        env:
+          SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [[ -z "$SERVICE_ACCOUNT_JSON" ]]; then
+            echo "::notice::GOOGLE_PLAY_SERVICE_ACCOUNT_JSON secret not configured yet; skipping Play Store upload."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/download-artifact@v4
+        if: steps.creds.outputs.enabled == 'true'
+        with:
+          name: android-store-bundles
+          path: dist-extra
+
+      - name: Resolve version name
+        if: steps.creds.outputs.enabled == 'true'
+        id: ver
+        run: echo "name=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Phone/Tablet AAB to Internal track (completed)
+        if: steps.creds.outputs.enabled == 'true'
+        id: upload_mobile
+        continue-on-error: true
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.oktayibis.awgconnect
+          releaseFiles: dist-extra/AWGConnect-${{ steps.ver.outputs.name }}-android.aab
+          mappingFile: dist-extra/mapping-android-${{ steps.ver.outputs.name }}.txt
+          track: internal
+          status: completed
+
+      - name: Fallback — Upload Phone/Tablet AAB as draft (if app is still in Draft state)
+        if: steps.creds.outputs.enabled == 'true' && steps.upload_mobile.outcome == 'failure'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.oktayibis.awgconnect
+          releaseFiles: dist-extra/AWGConnect-${{ steps.ver.outputs.name }}-android.aab
+          mappingFile: dist-extra/mapping-android-${{ steps.ver.outputs.name }}.txt
+          track: internal
+          status: draft
+
+      - name: Upload Android TV AAB to TV Internal track
+        if: steps.creds.outputs.enabled == 'true'
+        continue-on-error: true
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.oktayibis.awgconnect
+          releaseFiles: dist-extra/AWGConnect-${{ steps.ver.outputs.name }}-androidtv.aab
+          mappingFile: dist-extra/mapping-androidtv-${{ steps.ver.outputs.name }}.txt
+          track: tv:internal
+          status: completed

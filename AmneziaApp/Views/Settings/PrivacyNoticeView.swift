@@ -55,7 +55,7 @@ public struct PrivacyNoticeView: View {
                         }
                         .padding(.horizontal, 8)
 
-                        Link(destination: URL(string: "https://github.com/oktayibis/amnezia-clinet/blob/main/PRIVACY.md")!) {
+                        Link(destination: URL(string: "https://github.com/oktayibis/amnezia-client/blob/main/PRIVACY.md")!) {
                             HStack {
                                 Text("Read Full Privacy Policy")
                                     .font(.system(size: 13, weight: .semibold))

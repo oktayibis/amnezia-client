@@ -38,7 +38,7 @@ import org.amnezia.tv.ui.theme.TextSecondary
 
 import org.amnezia.tv.ui.components.TvFocusableButton
 
-const val TV_PRIVACY_POLICY_URL = "https://github.com/oktayibis/amnezia-clinet/blob/main/PRIVACY.md"
+const val TV_PRIVACY_POLICY_URL = "https://github.com/oktayibis/amnezia-client/blob/main/PRIVACY.md"
 
 /** First-launch VpnService disclosure for Android TV (fits single 540dp screen, D-pad friendly). */
 @Composable

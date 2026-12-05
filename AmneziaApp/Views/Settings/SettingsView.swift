@@ -135,7 +135,7 @@ public struct SettingsView: View {
                                 .foregroundColor(.secondary)
                         }
 
-                        Link(destination: URL(string: "https://github.com/oktayibis/amnezia-clinet/blob/main/PRIVACY.md")!) {
+                        Link(destination: URL(string: "https://github.com/oktayibis/amnezia-client/blob/main/PRIVACY.md")!) {
                             HStack {
                                 Text("Privacy Policy")
                                     .foregroundColor(.white)
@@ -146,7 +146,7 @@ public struct SettingsView: View {
                             }
                         }
 
-                        Link(destination: URL(string: "https://github.com/oktayibis/amnezia-clinet")!) {
+                        Link(destination: URL(string: "https://github.com/oktayibis/amnezia-client")!) {
                             HStack {
                                 Text("Source Code (GitHub)")
                                     .foregroundColor(.white)

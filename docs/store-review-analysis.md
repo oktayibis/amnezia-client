@@ -145,7 +145,7 @@ Uygulamanın canlı mağaza gönderiminde **Guideline 2.1** ret kararı almamas�
 ### 2. App Privacy (Gizlilik Soruları) Yanıtları:
 - **Toplanan Veri Türleri:** "Data Not Collected" (Uygulama hiçbir kullanıcı verisi, kimlik, tanılama veya kullanım verisi toplamaz).
 - **Takip (Tracking):** "No, we do not track users across other companies' apps and websites."
-- **Privacy Policy URL:** `https://github.com/oktayibis/amnezia-clinet/blob/main/PRIVACY.md` (veya canlı web sitesi domaini).
+- **Privacy Policy URL:** `https://github.com/oktayibis/amnezia-client/blob/main/PRIVACY.md` (veya canlı web sitesi domaini).
 
 ### 3. App Review Notes (İnceleme Ekibi Notu Şablonu):
 Apple inceleme ekibinin uygulamayı test edebilmesi için **App Store Connect > App Review Information** alanına eklenecek taslak metin:
@@ -248,7 +248,7 @@ Bu hazırlık çalışması kapsamında aşağıdaki yerel kontroller başarıyl
 - [x] Adaptive icon; `@string/app_name`.
 - [ ] **Play Console → App content → VpnService beyanı:** "Core VPN functionality" seçilir; açıklama: kullanıcıya ait WireGuard/AmneziaWG sunucularına istemci; veri toplanmaz.
 - [ ] **Data Safety:** "Veri toplanmıyor / paylaşılmıyor"; şifreleme: evet (tünel); silme: uygulama verisi.
-- [ ] **Gizlilik politikası URL'i:** `https://github.com/oktayibis/amnezia-clinet/blob/main/PRIVACY.md` (veya kendi alan adınız).
+- [ ] **Gizlilik politikası URL'i:** `https://github.com/oktayibis/amnezia-client/blob/main/PRIVACY.md` (veya kendi alan adınız).
 - [ ] **Mağaza açıklaması:** VpnService kullanımı ve "kendi sunucunuz gerekir" ifadesi açıkça yazılır.
 - [ ] **Upload keystore** oluşturulup Play App Signing'e kaydedilir.
 - [ ] Gerçek tünel backend'i entegre edilmeden **gönderilmez**.

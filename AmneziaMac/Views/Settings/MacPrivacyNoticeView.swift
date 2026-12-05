@@ -47,7 +47,7 @@ public struct MacPrivacyNoticeView: View {
             .background(Color.white.opacity(0.05))
             .cornerRadius(10)
 
-            Link("Review Full Privacy Policy on GitHub", destination: URL(string: "https://github.com/oktayibis/amnezia-clinet/blob/main/PRIVACY.md")!)
+            Link("Review Full Privacy Policy on GitHub", destination: URL(string: "https://github.com/oktayibis/amnezia-client/blob/main/PRIVACY.md")!)
                 .font(.system(size: 11))
                 .foregroundColor(.green)
 
