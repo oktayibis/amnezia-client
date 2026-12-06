@@ -1,5 +1,6 @@
 package org.amnezia.mobile.ui.screens
 
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -43,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,8 +56,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
+import org.amnezia.core.diagnostics.AwgEngineInfo
 import org.amnezia.core.models.DnsProvider
 import org.amnezia.mobile.BuildConfig
+import org.amnezia.mobile.PlayUpdateController
+import org.amnezia.mobile.PlayUpdateUiState
 import org.amnezia.mobile.ui.components.GlassCard
 import org.amnezia.mobile.viewmodel.MobileAppState
 
@@ -63,11 +70,17 @@ private const val REPOSITORY_URL = "https://github.com/oktayibis/amnezia-client"
 @Composable
 fun SettingsScreen(
     appState: MobileAppState,
+    updateController: PlayUpdateController? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val activity = context as? Activity
+    val scope = rememberCoroutineScope()
     val settings = appState.settings
     val isSimulated by appState.isSimulatedTunnel.collectAsStateWithLifecycle()
+    val updateState by (updateController?.state ?: remember { kotlinx.coroutines.flow.MutableStateFlow<PlayUpdateUiState>(PlayUpdateUiState.Idle) })
+        .collectAsStateWithLifecycle()
+    val awgCoreVersion = remember(context) { AwgEngineInfo.coreVersion(context) }
 
     var selectedDns by remember { mutableStateOf(settings.dnsProvider) }
     var customDns by remember { mutableStateOf(settings.customDns) }
@@ -220,14 +233,84 @@ fun SettingsScreen(
             ) {
                 AboutRow(
                     label = "Client version",
-                    value = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+                    value = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+                )
+                SettingDivider(modifier = Modifier.padding(vertical = 12.dp))
+                AboutRow(
+                    label = "AWG Core",
+                    value = awgCoreVersion,
+                    valueColor = MaterialTheme.colorScheme.tertiary
+                )
+                SettingDivider(modifier = Modifier.padding(vertical = 12.dp))
+                AboutRow(
+                    label = "Last updated",
+                    value = BuildConfig.BUILD_DATE
                 )
                 SettingDivider(modifier = Modifier.padding(vertical = 12.dp))
                 AboutRow(
                     label = "Supported protocols",
-                    value = "AmneziaWG, WireGuard",
+                    value = "AmneziaWG 3.1, WireGuard",
                     valueColor = MaterialTheme.colorScheme.primary
                 )
+                if (updateController != null) {
+                    SettingDivider(modifier = Modifier.padding(vertical = 12.dp))
+                    val updateStatusText = when (val st = updateState) {
+                        is PlayUpdateUiState.Checking -> "Checking..."
+                        is PlayUpdateUiState.UpToDate -> "Up to date"
+                        is PlayUpdateUiState.PlayUpdateAvailable -> "Update available"
+                        is PlayUpdateUiState.ReadyToRestart -> "Restart to install"
+                        is PlayUpdateUiState.ExternalUpdateAvailable -> "v${st.latestVersion} available"
+                        is PlayUpdateUiState.Idle -> "Check now"
+                    }
+                    val updateHighlight = updateState is PlayUpdateUiState.PlayUpdateAvailable ||
+                        updateState is PlayUpdateUiState.ReadyToRestart ||
+                        updateState is PlayUpdateUiState.ExternalUpdateAvailable
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable {
+                                when (updateState) {
+                                    is PlayUpdateUiState.PlayUpdateAvailable,
+                                    is PlayUpdateUiState.ReadyToRestart,
+                                    is PlayUpdateUiState.ExternalUpdateAvailable -> {
+                                        if (activity != null) updateController.startUpdateIfAvailable(activity)
+                                    }
+                                    else -> {
+                                        updateController.checkForUpdate(
+                                            activity = activity,
+                                            autoPrompt = true,
+                                            launchScope = { block -> scope.launch { block() } }
+                                        )
+                                    }
+                                }
+                            }
+                            .padding(vertical = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "App updates",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.SystemUpdate,
+                                contentDescription = null,
+                                tint = if (updateHighlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = updateStatusText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (updateHighlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
                 SettingDivider(modifier = Modifier.padding(vertical = 12.dp))
                 Row(
                     modifier = Modifier

@@ -8,6 +8,7 @@ public struct SettingsView: View {
     @AppStorage("amnezia_dns_provider") private var selectedDns: String = DnsProvider.serverDefault.rawValue
     @State private var isDnsSheetPresented = false
     @State private var isSshManagerPresented = false
+    @State private var updateStatus: AppUpdateStatus = .idle
 
     public init(appState: AppState) {
         self.appState = appState
@@ -118,12 +119,27 @@ public struct SettingsView: View {
                     // About & Open Source
                     Section(header: Text("ABOUT").font(.system(size: 12, weight: .bold)).foregroundColor(.secondary)) {
                         HStack {
-                            Text("Version")
+                            Text("Client Version")
                                 .foregroundColor(.white)
                             Spacer()
-                            let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
-                            let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
-                            Text("\(version) (\(build))")
+                            Text("v\(AppBuildInfo.clientVersion) (\(AppBuildInfo.buildNumber))")
+                                .foregroundColor(.secondary)
+                        }
+
+                        HStack {
+                            Text("AWG Core")
+                                .foregroundColor(.white)
+                            Spacer()
+                            Text(AppBuildInfo.awgCoreVersion)
+                                .foregroundColor(.cyan)
+                                .font(.system(size: 13, design: .monospaced))
+                        }
+
+                        HStack {
+                            Text("Last Updated")
+                                .foregroundColor(.white)
+                            Spacer()
+                            Text(AppBuildInfo.lastUpdatedDate)
                                 .foregroundColor(.secondary)
                         }
 
@@ -131,8 +147,40 @@ public struct SettingsView: View {
                             Text("Protocols")
                                 .foregroundColor(.white)
                             Spacer()
-                            Text("AmneziaWG, WireGuard")
+                            Text("AmneziaWG 3.1, WireGuard")
                                 .foregroundColor(.secondary)
+                        }
+
+                        switch updateStatus {
+                        case .updateAvailable(let version, let url):
+                            Link(destination: url) {
+                                HStack {
+                                    Text("App Updates")
+                                        .foregroundColor(.white)
+                                    Spacer()
+                                    Text("v\(version) available")
+                                        .foregroundColor(.green)
+                                        .fontWeight(.semibold)
+                                    Image(systemName: "arrow.up.right")
+                                        .font(.system(size: 12))
+                                        .foregroundColor(.green)
+                                }
+                            }
+                        default:
+                            Button {
+                                Task {
+                                    updateStatus = .checking
+                                    updateStatus = await AppUpdateChecker.checkForUpdate()
+                                }
+                            } label: {
+                                HStack {
+                                    Text("App Updates")
+                                        .foregroundColor(.white)
+                                    Spacer()
+                                    Text(updateLabel)
+                                        .foregroundColor(.secondary)
+                                }
+                            }
                         }
 
                         Link(destination: URL(string: "https://github.com/oktayibis/amnezia-client/blob/main/PRIVACY.md")!) {
@@ -169,6 +217,21 @@ public struct SettingsView: View {
             .sheet(isPresented: $isSshManagerPresented) {
                 SshServerManagementView(appState: appState)
             }
+            .task {
+                if updateStatus == .idle {
+                    updateStatus = await AppUpdateChecker.checkForUpdate()
+                }
+            }
+        }
+    }
+
+    private var updateLabel: String {
+        switch updateStatus {
+        case .checking: return "Checking..."
+        case .upToDate: return "Up to date"
+        case .failed: return "Check again"
+        case .idle: return "Check now"
+        case .updateAvailable(let v, _): return "v\(v) available"
         }
     }
 }

@@ -1,3 +1,5 @@
+import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.Properties
 
 plugins {
@@ -33,6 +35,9 @@ android {
         // Scheme: (major*1_000_000 + minor*1_000 + patch)*10 (+0 for mobile, +1 for TV).
         versionCode = providers.gradleProperty("appVersionCode").orNull?.toInt() ?: 10
         versionName = providers.gradleProperty("appVersionName").orNull ?: "1.0.0"
+        val buildDate = providers.gradleProperty("appBuildDate").orNull
+            ?: LocalDate.now(ZoneOffset.UTC).toString()
+        buildConfigField("String", "BUILD_DATE", "\"$buildDate\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -110,4 +115,7 @@ dependencies {
     // Basic crash & non-fatal error reporting (Crashlytics only — no Analytics / Ad ID)
     implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.google.firebase:firebase-crashlytics")
+
+    // Official Google Play In-App Updates API
+    implementation("com.google.android.play:app-update-ktx:2.1.0")
 }
