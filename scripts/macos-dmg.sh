@@ -55,10 +55,13 @@ mkdir -p "$WORK/stage"
 cp -R "$APP_SRC" "$APP"
 APPEX="$APP/Contents/PlugIns/AmneziaTunnelMac.appex"
 
-echo "==> Setting version $VERSION ($BUILD_NUMBER)"
+BUILD_DATE="$(date -u +%Y-%m-%d)"
+echo "==> Setting version $VERSION ($BUILD_NUMBER) — $BUILD_DATE"
 for plist in "$APP/Contents/Info.plist" "$APPEX/Contents/Info.plist"; do
     /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$plist"
     /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$plist"
+    /usr/libexec/PlistBuddy -c "Set :AWGBuildDate $BUILD_DATE" "$plist" 2>/dev/null \
+        || /usr/libexec/PlistBuddy -c "Add :AWGBuildDate string $BUILD_DATE" "$plist"
 done
 
 if [[ -n "${GOOGLE_SERVICE_INFO_PLIST:-}" && -f "${GOOGLE_SERVICE_INFO_PLIST}" ]]; then

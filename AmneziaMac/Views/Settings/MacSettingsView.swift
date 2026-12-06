@@ -7,6 +7,7 @@ public struct MacSettingsView: View {
     @AppStorage("amnezia_mac_connect_on_launch") private var isConnectOnLaunch: Bool = false
     @AppStorage("amnezia_mac_dns_provider") private var selectedDns: String = DnsProvider.serverDefault.rawValue
     @AppStorage("amnezia_mac_custom_dns") private var customDnsIp: String = ""
+    @State private var updateStatus: AppUpdateStatus = .idle
 
     public init(appState: MacAppState) {
         self.appState = appState
@@ -117,12 +118,31 @@ public struct MacSettingsView: View {
                     MacGlassCard {
                         VStack(spacing: 10) {
                             HStack {
-                                Text("Version")
+                                Text("Client Version")
                                     .foregroundColor(.white)
                                 Spacer()
-                                let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
-                                let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
-                                Text("\(version) (\(build))")
+                                Text("v\(AppBuildInfo.clientVersion) (\(AppBuildInfo.buildNumber))")
+                                    .foregroundColor(.secondary)
+                            }
+
+                            Divider()
+
+                            HStack {
+                                Text("AWG Core")
+                                    .foregroundColor(.white)
+                                Spacer()
+                                Text(AppBuildInfo.awgCoreVersion)
+                                    .foregroundColor(.cyan)
+                                    .font(.system(size: 12, design: .monospaced))
+                            }
+
+                            Divider()
+
+                            HStack {
+                                Text("Last Updated")
+                                    .foregroundColor(.white)
+                                Spacer()
+                                Text(AppBuildInfo.lastUpdatedDate)
                                     .foregroundColor(.secondary)
                             }
 
@@ -132,8 +152,29 @@ public struct MacSettingsView: View {
                                 Text("Protocols Supported")
                                     .foregroundColor(.white)
                                 Spacer()
-                                Text("AmneziaWG, WireGuard")
+                                Text("AmneziaWG 3.1, WireGuard")
                                     .foregroundColor(.secondary)
+                            }
+
+                            Divider()
+
+                            HStack {
+                                Text("App Updates")
+                                    .foregroundColor(.white)
+                                Spacer()
+                                switch updateStatus {
+                                case .updateAvailable(let version, let url):
+                                    Link("Update to v\(version)", destination: url)
+                                        .foregroundColor(.green)
+                                default:
+                                    Button(macUpdateLabel) {
+                                        Task {
+                                            updateStatus = .checking
+                                            updateStatus = await AppUpdateChecker.checkForUpdate()
+                                        }
+                                    }
+                                    .buttonStyle(.link)
+                                }
                             }
 
                             Divider()
@@ -161,6 +202,21 @@ public struct MacSettingsView: View {
             }
             .padding(24)
             .frame(maxWidth: 640)
+            .task {
+                if updateStatus == .idle {
+                    updateStatus = await AppUpdateChecker.checkForUpdate()
+                }
+            }
+        }
+    }
+
+    private var macUpdateLabel: String {
+        switch updateStatus {
+        case .checking: return "Checking..."
+        case .upToDate: return "Up to date"
+        case .failed: return "Check again"
+        case .idle: return "Check for Updates"
+        case .updateAvailable(let v, _): return "v\(v) available"
         }
     }
 }

@@ -78,6 +78,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
 import org.amnezia.core.diagnostics.CrashReporter
+import org.amnezia.core.parsers.QrCodeChunkAssembler
+import org.amnezia.core.parsers.QrScanResult
 import org.amnezia.mobile.viewmodel.MobileAppState
 import java.util.concurrent.Executors
 
@@ -351,7 +353,9 @@ private fun QrScanTab(
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
+    val chunkAssembler = remember { QrCodeChunkAssembler() }
     var scanError by remember { mutableStateOf<String?>(null) }
+    var chunkProgress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var isScanned by remember { mutableStateOf(false) }
     var useFrontCamera by remember { mutableStateOf(false) }
     var canSwitchCamera by remember { mutableStateOf(false) }
@@ -404,16 +408,33 @@ private fun QrScanTab(
                             .addOnSuccessListener { barcodes ->
                                 for (barcode in barcodes) {
                                     val rawValue = barcode.rawValue
-                                    if (!rawValue.isNullOrBlank() && !isScanned) {
-                                        isScanned = true
-                                        try {
-                                            appState.importFromText(rawValue)
-                                            onSuccess()
-                                        } catch (e: Exception) {
-                                            scanError = e.localizedMessage
-                                            isScanned = false
+                                    val rawBytes = barcode.rawBytes
+                                    if ((!rawValue.isNullOrBlank() || (rawBytes != null && rawBytes.isNotEmpty())) && !isScanned) {
+                                        when (val result = chunkAssembler.processScannedCode(rawValue, rawBytes)) {
+                                            is QrScanResult.Single -> {
+                                                isScanned = true
+                                                scanError = null
+                                                chunkProgress = null
+                                                appState.addProfile(result.profile)
+                                                onSuccess()
+                                                break
+                                            }
+                                            is QrScanResult.Completed -> {
+                                                isScanned = true
+                                                scanError = null
+                                                chunkProgress = null
+                                                appState.addProfile(result.profile)
+                                                onSuccess()
+                                                break
+                                            }
+                                            is QrScanResult.ChunkProgress -> {
+                                                scanError = null
+                                                chunkProgress = result.received to result.total
+                                            }
+                                            is QrScanResult.Invalid -> {
+                                                scanError = result.reason
+                                            }
                                         }
-                                        break
                                     }
                                 }
                             }
@@ -465,6 +486,25 @@ private fun QrScanTab(
                 .size(200.dp)
                 .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp))
         )
+
+        if (chunkProgress != null) {
+            val (received, total) = chunkProgress!!
+            Surface(
+                shape = RoundedCornerShape(100.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 14.dp)
+            ) {
+                Text(
+                    text = "Part $received of $total scanned — scan next QR",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                )
+            }
+        }
 
         if (canSwitchCamera) {
             IconButton(

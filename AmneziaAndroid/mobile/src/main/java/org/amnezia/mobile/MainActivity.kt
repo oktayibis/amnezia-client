@@ -16,13 +16,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
@@ -90,6 +97,36 @@ private fun MainAppScaffold(appState: MobileAppState) {
     val isAddServerPresented by appState.isAddServerPresented.collectAsStateWithLifecycle()
     val pendingVpnPermission by appState.pendingVpnPermission.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val activity = context as? Activity
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val updateController = remember(context) { PlayUpdateController(context) }
+    val updateState by updateController.state.collectAsStateWithLifecycle()
+
+    DisposableEffect(updateController) {
+        onDispose { updateController.unregister() }
+    }
+
+    LaunchedEffect(Unit) {
+        updateController.checkForUpdate(
+            activity = activity,
+            autoPrompt = true,
+            launchScope = { block -> scope.launch { block() } }
+        )
+    }
+
+    LaunchedEffect(updateState) {
+        if (updateState is PlayUpdateUiState.ReadyToRestart) {
+            val res = snackbarHostState.showSnackbar(
+                message = "Update downloaded and ready to install",
+                actionLabel = "Restart",
+                duration = SnackbarDuration.Indefinite
+            )
+            if (res == SnackbarResult.ActionPerformed) {
+                updateController.completeUpdate()
+            }
+        }
+    }
 
     // System VPN consent dialog (VpnService.prepare) — launched when the state layer asks for it.
     val vpnPermissionLauncher = rememberLauncherForActivityResult(
@@ -117,6 +154,7 @@ private fun MainAppScaffold(appState: MobileAppState) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
             AppNavigationBar(
                 selectedTab = selectedTab,
@@ -140,7 +178,8 @@ private fun MainAppScaffold(appState: MobileAppState) {
                     onOpenAddServer = { appState.setAddServerPresented(true) }
                 )
                 2 -> SettingsScreen(
-                    appState = appState
+                    appState = appState,
+                    updateController = updateController
                 )
             }
 

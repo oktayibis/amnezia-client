@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.amnezia.core.diagnostics.AwgEngineInfo
 import org.amnezia.core.models.DnsProvider
 import org.amnezia.tv.BuildConfig
 import org.amnezia.tv.ui.components.TvFocusableCard
@@ -65,6 +66,7 @@ fun TvSettingsScreen(
     val isSimulated by appState.isSimulatedTunnel.collectAsStateWithLifecycle()
     var selectedDns by remember { mutableStateOf(settings.dnsProvider) }
     var connectOnLaunch by remember { mutableStateOf(settings.connectOnLaunch) }
+    val awgCoreVersion = remember(context) { AwgEngineInfo.coreVersion(context) }
     val scrollState = rememberScrollState()
 
     Column(
@@ -204,11 +206,15 @@ fun TvSettingsScreen(
                 .padding(16.dp)
         ) {
             Column {
-                AboutRow("Privacy Policy", "Zero data collection (configs stay local)")
+                AboutRow("Privacy Policy", "Zero traffic logging (configs stay local)")
                 Spacer(modifier = Modifier.height(8.dp))
-                AboutRow("Client Version", "${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE}) for Android TV")
+                AboutRow("Client Version", "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE}) — Android TV")
                 Spacer(modifier = Modifier.height(8.dp))
-                AboutRow("Supported Protocols", "AmneziaWG, WireGuard", CyberGreen)
+                AboutRow("AWG Core", awgCoreVersion)
+                Spacer(modifier = Modifier.height(8.dp))
+                AboutRow("Last Updated", BuildConfig.BUILD_DATE)
+                Spacer(modifier = Modifier.height(8.dp))
+                AboutRow("Supported Protocols", "AmneziaWG 3.1, WireGuard", CyberGreen)
             }
         }
 
