@@ -96,6 +96,11 @@ class RealTunnelService(
                     runCatching { backend.setState(tunnel, Tunnel.State.DOWN, null) }
                 }
                 activeProfile = null
+                CrashReporter.recordNonFatal(
+                    TAG,
+                    IllegalStateException("Handshake timeout"),
+                    "WireGuard/AmneziaWG handshake timed out after ${HANDSHAKE_TIMEOUT_MS}ms"
+                )
                 _state.value = ConnectionState.Error(
                     "The server did not respond. Check that the server is online and the config is current."
                 )

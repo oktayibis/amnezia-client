@@ -6,8 +6,10 @@ public struct SettingsView: View {
     @AppStorage("amnezia_kill_switch") private var isKillSwitchEnabled: Bool = false
     @AppStorage("amnezia_connect_on_launch") private var isConnectOnLaunch: Bool = false
     @AppStorage("amnezia_dns_provider") private var selectedDns: String = DnsProvider.serverDefault.rawValue
+    @AppStorage("awg_crash_reports_enabled") private var isCrashReportsEnabled: Bool = true
     @State private var isDnsSheetPresented = false
     @State private var isSshManagerPresented = false
+    @State private var isLicensesSheetPresented = false
     @State private var updateStatus: AppUpdateStatus = .idle
 
     public init(appState: AppState) {
@@ -204,6 +206,35 @@ public struct SettingsView: View {
                                     .foregroundColor(.secondary)
                             }
                         }
+
+                        Button {
+                            isLicensesSheetPresented = true
+                        } label: {
+                            HStack {
+                                Text("Open Source Licenses & Credits")
+                                    .foregroundColor(.white)
+                                Spacer()
+                                Text("\(OpenSourceCredits.appleLibraries.count) libs")
+                                    .foregroundColor(.green)
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 12))
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+
+                        Toggle(isOn: $isCrashReportsEnabled) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Anonymous Crash Reports")
+                                    .foregroundColor(.white)
+                                Text("Sends anonymous crash traces via Firebase Crashlytics (no VPN keys, IPs, or traffic)")
+                                    .font(.system(size: 11))
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                        .tint(.green)
+                        .onChange(of: isCrashReportsEnabled) { enabled in
+                            CrashReporter.setCollectionEnabled(enabled)
+                        }
                     }
                     .listRowBackground(Color(white: 0.12))
                 }
@@ -216,6 +247,37 @@ public struct SettingsView: View {
             }
             .sheet(isPresented: $isSshManagerPresented) {
                 SshServerManagementView(appState: appState)
+            }
+            .sheet(isPresented: $isLicensesSheetPresented) {
+                NavigationStack {
+                    List(OpenSourceCredits.appleLibraries) { lib in
+                        Link(destination: lib.url) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(lib.name)
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundColor(.white)
+                                Text("\(lib.author) • \(lib.license)")
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundColor(.green)
+                                Text(lib.purpose)
+                                    .font(.system(size: 12))
+                                    .foregroundColor(.secondary)
+                            }
+                            .padding(.vertical, 4)
+                        }
+                        .listRowBackground(Color(white: 0.12))
+                    }
+                    .scrollContentBackground(.hidden)
+                    .background(Color.black.ignoresSafeArea())
+                    .navigationTitle("Licenses & Credits")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { isLicensesSheetPresented = false }
+                        }
+                    }
+                }
+                .preferredColorScheme(.dark)
             }
             .task {
                 if updateStatus == .idle {

@@ -2,6 +2,7 @@ package org.amnezia.core.storage
 
 import android.content.Context
 import android.content.SharedPreferences
+import org.amnezia.core.diagnostics.CrashReporter
 import org.amnezia.core.models.DnsProvider
 
 /** Persisted user preferences shared by the phone and TV apps. */
@@ -27,6 +28,13 @@ class AppSettings(context: Context) {
     var privacyNoticeAccepted: Boolean
         get() = prefs.getBoolean(KEY_PRIVACY_ACCEPTED, false)
         set(value) = prefs.edit().putBoolean(KEY_PRIVACY_ACCEPTED, value).apply()
+
+    var crashReportsEnabled: Boolean
+        get() = prefs.getBoolean(KEY_CRASH_REPORTS, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_CRASH_REPORTS, value).apply()
+            CrashReporter.setCollectionEnabled(value)
+        }
 
     /** Only honoured by debug builds. */
     var simulatedTunnel: Boolean
@@ -64,6 +72,7 @@ class AppSettings(context: Context) {
         private const val KEY_CUSTOM_DNS = "custom_dns"
         private const val KEY_CONNECT_ON_LAUNCH = "connect_on_launch"
         private const val KEY_PRIVACY_ACCEPTED = "privacy_notice_accepted"
+        private const val KEY_CRASH_REPORTS = "crash_reports_enabled"
         private const val KEY_SIMULATED = "simulated_tunnel_debug"
         private const val KEY_SSH_HOST = "last_ssh_host"
         private const val KEY_SSH_PORT = "last_ssh_port"

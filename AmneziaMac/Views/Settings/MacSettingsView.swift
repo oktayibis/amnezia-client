@@ -7,6 +7,8 @@ public struct MacSettingsView: View {
     @AppStorage("amnezia_mac_connect_on_launch") private var isConnectOnLaunch: Bool = false
     @AppStorage("amnezia_mac_dns_provider") private var selectedDns: String = DnsProvider.serverDefault.rawValue
     @AppStorage("amnezia_mac_custom_dns") private var customDnsIp: String = ""
+    @AppStorage("awg_crash_reports_enabled") private var isCrashReportsEnabled: Bool = true
+    @State private var isLicensesSheetPresented = false
     @State private var updateStatus: AppUpdateStatus = .idle
 
     public init(appState: MacAppState) {
@@ -194,6 +196,34 @@ public struct MacSettingsView: View {
                                 Spacer()
                                 Link("GitHub Repository", destination: URL(string: "https://github.com/oktayibis/amnezia-client")!)
                             }
+
+                            Divider()
+
+                            HStack {
+                                Text("Open Source Licenses & Credits")
+                                    .foregroundColor(.white)
+                                Spacer()
+                                Button("View (\(OpenSourceCredits.appleLibraries.count) libs)") {
+                                    isLicensesSheetPresented = true
+                                }
+                                .buttonStyle(.link)
+                            }
+
+                            Divider()
+
+                            Toggle(isOn: $isCrashReportsEnabled) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Anonymous Crash Reports (Firebase Crashlytics)")
+                                        .foregroundColor(.white)
+                                    Text("Sends anonymous crash traces & non-fatal errors only. Never collects VPN keys, IPs, or traffic.")
+                                        .font(.system(size: 10))
+                                        .foregroundColor(.secondary)
+                                }
+                            }
+                            .toggleStyle(.switch)
+                            .onChange(of: isCrashReportsEnabled) { enabled in
+                                CrashReporter.setCollectionEnabled(enabled)
+                            }
                         }
                         .font(.system(size: 12))
                         .padding(14)
@@ -202,6 +232,43 @@ public struct MacSettingsView: View {
             }
             .padding(24)
             .frame(maxWidth: 640)
+            .sheet(isPresented: $isLicensesSheetPresented) {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack {
+                        Text("Open Source Licenses & Credits")
+                            .font(.system(size: 16, weight: .bold))
+                        Spacer()
+                        Button("Close") { isLicensesSheetPresented = false }
+                    }
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 10) {
+                            ForEach(OpenSourceCredits.appleLibraries) { lib in
+                                Link(destination: lib.url) {
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(lib.name)
+                                            .font(.system(size: 13, weight: .semibold))
+                                            .foregroundColor(.white)
+                                        Text("\(lib.author) • \(lib.license)")
+                                            .font(.system(size: 11, weight: .medium))
+                                            .foregroundColor(.green)
+                                        Text(lib.purpose)
+                                            .font(.system(size: 11))
+                                            .foregroundColor(.secondary)
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(10)
+                                    .background(Color.white.opacity(0.06))
+                                    .cornerRadius(8)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                }
+                .padding(20)
+                .frame(width: 480, height: 420)
+                .preferredColorScheme(.dark)
+            }
             .task {
                 if updateStatus == .idle {
                     updateStatus = await AppUpdateChecker.checkForUpdate()
