@@ -16,11 +16,11 @@ public enum AmneziaServerManagerError: Error, LocalizedError {
         case .containerNotRunning(let name):
             return "Container '\(name)' is stopped. Start or restart the container first."
         case .serverKeysMissing(let detail):
-            return "Server cryptographic keys or wg0.conf missing: \(detail)"
+            return "Server cryptographic keys or server config missing: \(detail)"
         case .ipExhausted(let subnet):
             return "No free client IP addresses left in subnet \(subnet)/24"
         case .clientNotFound(let id):
-            return "Client '\(id)' was not found in wg0.conf"
+            return "Client '\(id)' was not found in the server config"
         case .remoteCommandFailed(let msg):
             return "Remote SSH operation failed: \(msg)"
         }
@@ -28,9 +28,10 @@ public enum AmneziaServerManagerError: Error, LocalizedError {
 }
 
 /// Manages an AmneziaWG 3.1 (`amnezia-awg2` / `amnezia-awg`) Linux VPS over SSH:
-/// - Server inspection (`docker ps`, `wg0.conf`, server keys, AWG 3.1 parameters)
+/// - Server inspection (`docker ps`, server config, server keys, AWG 3.1 parameters). The server config is
+///   `/opt/amnezia/awg/awg0.conf` (interface `awg0`) in `amnezia-awg2` and `wg0.conf` (`wg0`) in legacy `amnezia-awg`.
 /// - 1-click AmneziaWG 3.1 Docker installation / provisioning, start, restart, stop
-/// - User / Client management (`clientsTable` + `wg0.conf` + `awg show wg0 dump` live stats,
+/// - User / Client management (`clientsTable` + server config + `awg show <iface> dump` live stats,
 ///   creating new users with Curve25519 keypair + next `/32` IP + live `awg syncconf` + `vpn://` 3.1 bundle,
 ///   and revoking users).
 public final class AmneziaServerManager: Sendable {
@@ -131,7 +132,7 @@ public final class AmneziaServerManager: Sendable {
         let detailsScript = """
         docker exec \(container) sh -c '
         echo "---WG0---"
-        cat /opt/amnezia/awg/wg0.conf 2>/dev/null || true
+        cat /opt/amnezia/awg/awg0.conf 2>/dev/null || cat /opt/amnezia/awg/wg0.conf 2>/dev/null || true
         echo "---PUB---"
         cat /opt/amnezia/awg/wireguard_server_public_key.key 2>/dev/null || true
         echo "---PSK---"
@@ -164,9 +165,9 @@ public final class AmneziaServerManager: Sendable {
         echo "---CLIENTS_TABLE---"
         cat /opt/amnezia/awg/clientsTable 2>/dev/null || echo "[]"
         echo "---WG0---"
-        cat /opt/amnezia/awg/wg0.conf 2>/dev/null || true
+        cat /opt/amnezia/awg/awg0.conf 2>/dev/null || cat /opt/amnezia/awg/wg0.conf 2>/dev/null || true
         echo "---DUMP---"
-        (awg show wg0 dump || wg show wg0 dump) 2>/dev/null || true
+        (awg show awg0 dump || awg show wg0 dump || wg show wg0 dump) 2>/dev/null || true
         '
         """
         let out = try await executor.execute(script)
@@ -185,14 +186,16 @@ public final class AmneziaServerManager: Sendable {
         let trimmedName = clientName.trimmingCharacters(in: .whitespacesAndNewlines)
         let finalClientName = trimmedName.isEmpty ? "Client" : trimmedName
         let container = try await resolveRunningContainer(preferred: containerName)
+        let iface = try await resolveInterface(container: container)
+        let conf = Self.configPath(forInterface: iface)
 
-        // Fetch current wg0.conf, clientsTable, server pubkey, psk
+        // Fetch the live server config, clientsTable, server pubkey, psk
         let readScript = """
         docker exec \(container) sh -c '
         echo "---CLIENTS_TABLE---"
         cat /opt/amnezia/awg/clientsTable 2>/dev/null || echo "[]"
         echo "---WG0---"
-        cat /opt/amnezia/awg/wg0.conf 2>/dev/null || true
+        cat \(conf) 2>/dev/null || true
         echo "---PUB---"
         cat /opt/amnezia/awg/wireguard_server_public_key.key 2>/dev/null || true
         echo "---PSK---"
@@ -205,6 +208,13 @@ public final class AmneziaServerManager: Sendable {
         let clientsTableRaw = sections["CLIENTS_TABLE"] ?? "[]"
         var serverPubKey = (sections["PUB"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         var pskKey = (sections["PSK"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+
+        // Without the live server config the key would miss the obfuscation settings and the server
+        // would never see the peer: fail instead of handing out a config that cannot connect.
+        let confLower = wg0Conf.lowercased()
+        guard readOut.isSuccess, confLower.contains("[interface]"), confLower.contains("listenport") else {
+            throw AmneziaServerManagerError.serverKeysMissing("Could not read \(conf) from \(container), nothing was changed")
+        }
 
         let parsedWg0 = Self.parseServerWg0Conf(wg0Conf)
         if serverPubKey.isEmpty, let privB64 = parsedWg0.interfacePrivateKey,
@@ -235,7 +245,7 @@ public final class AmneziaServerManager: Sendable {
         dateFormatter.dateFormat = "EEE MMM d HH:mm:ss yyyy"
         let creationDate = dateFormatter.string(from: Date())
 
-        // Build updated wg0.conf and clientsTable
+        // Build updated server config and clientsTable
         let updatedWg0 = Self.appendPeerToWg0Conf(
             wg0Conf,
             clientPublicKey: clientKeys.publicKeyBase64,
@@ -256,18 +266,20 @@ public final class AmneziaServerManager: Sendable {
         let applyScript = """
         docker exec \(container) sh -c '
         set -e
-        echo "\(wg0B64)" | base64 -d > /opt/amnezia/awg/wg0.conf
-        chmod 600 /opt/amnezia/awg/wg0.conf
+        echo "\(wg0B64)" | base64 -d > \(conf).tmp && mv \(conf).tmp \(conf)
+        chmod 600 \(conf)
         echo "\(tableB64)" | base64 -d > /opt/amnezia/awg/clientsTable
         chmod 600 /opt/amnezia/awg/clientsTable
-        echo "\(pskKey)" > /opt/amnezia/awg/wireguard_psk.key
-        chmod 600 /opt/amnezia/awg/wireguard_psk.key
+        if [ ! -s /opt/amnezia/awg/wireguard_psk.key ]; then
+            echo "\(pskKey)" > /opt/amnezia/awg/wireguard_psk.key
+            chmod 600 /opt/amnezia/awg/wireguard_psk.key
+        fi
         ' && (
             docker exec \(container) sh -c '
             if command -v awg >/dev/null 2>&1; then
-                awg set wg0 peer "\(clientKeys.publicKeyBase64)" preshared-key /opt/amnezia/awg/wireguard_psk.key allowed-ips "\(clientIp)/32" 2>/dev/null
+                awg set \(iface) peer "\(clientKeys.publicKeyBase64)" preshared-key /opt/amnezia/awg/wireguard_psk.key allowed-ips "\(clientIp)/32" 2>/dev/null
             elif command -v wg >/dev/null 2>&1; then
-                wg set wg0 peer "\(clientKeys.publicKeyBase64)" preshared-key /opt/amnezia/awg/wireguard_psk.key allowed-ips "\(clientIp)/32" 2>/dev/null
+                wg set \(iface) peer "\(clientKeys.publicKeyBase64)" preshared-key /opt/amnezia/awg/wireguard_psk.key allowed-ips "\(clientIp)/32" 2>/dev/null
             else
                 exit 1
             fi
@@ -304,18 +316,24 @@ public final class AmneziaServerManager: Sendable {
 
     public func revokeClient(clientId: String, containerName: String? = nil) async throws {
         let container = try await resolveRunningContainer(preferred: containerName)
+        let iface = try await resolveInterface(container: container)
+        let conf = Self.configPath(forInterface: iface)
         let readScript = """
         docker exec \(container) sh -c '
         echo "---CLIENTS_TABLE---"
         cat /opt/amnezia/awg/clientsTable 2>/dev/null || echo "[]"
         echo "---WG0---"
-        cat /opt/amnezia/awg/wg0.conf 2>/dev/null || true
+        cat \(conf) 2>/dev/null || true
         '
         """
         let readOut = try await executor.execute(readScript)
         let sections = Self.splitMarkerSections(readOut.stdout)
         let wg0Conf = sections["WG0"] ?? ""
         let clientsTableRaw = sections["CLIENTS_TABLE"] ?? "[]"
+        // Never write back a config we failed to read: that would remove every user from the server.
+        guard readOut.isSuccess, wg0Conf.lowercased().contains("[interface]") else {
+            throw AmneziaServerManagerError.serverKeysMissing("Could not read \(conf) from \(container), nothing was changed")
+        }
 
         let updatedWg0 = Self.removePeerFromWg0Conf(wg0Conf, clientPublicKey: clientId)
         let updatedTable = Self.removeClientFromClientsTable(clientsTableRaw, clientId: clientId)
@@ -326,16 +344,16 @@ public final class AmneziaServerManager: Sendable {
         let applyScript = """
         docker exec \(container) sh -c '
         set -e
-        echo "\(wg0B64)" | base64 -d > /opt/amnezia/awg/wg0.conf
-        chmod 600 /opt/amnezia/awg/wg0.conf
+        echo "\(wg0B64)" | base64 -d > \(conf).tmp && mv \(conf).tmp \(conf)
+        chmod 600 \(conf)
         echo "\(tableB64)" | base64 -d > /opt/amnezia/awg/clientsTable
         chmod 600 /opt/amnezia/awg/clientsTable
         ' && (
             docker exec \(container) sh -c '
             if command -v awg >/dev/null 2>&1; then
-                awg set wg0 peer "\(clientId)" remove 2>/dev/null
+                awg set \(iface) peer "\(clientId)" remove 2>/dev/null
             elif command -v wg >/dev/null 2>&1; then
-                wg set wg0 peer "\(clientId)" remove 2>/dev/null
+                wg set \(iface) peer "\(clientId)" remove 2>/dev/null
             else
                 exit 1
             fi
@@ -369,27 +387,19 @@ public final class AmneziaServerManager: Sendable {
     // MARK: - 6. Update AmneziaWG Container & Upgrade Config to AWG 3.1
 
     /// Updates the AmneziaWG container (`amnezia-awg2` / `amnezia-awg`) while preserving all existing users,
-    /// keys, and `clientsTable`. Automatically upgrades older AWG 1.x/2.0 `wg0.conf` configs to AWG 3.1
-    /// (`HeaderProtectionKey`, randomized timer ranges, `RandomTrailers = on`, `DisableCookies = on`),
-    /// updates packages inside the container (and rebuilds `/opt/amnezia/amnezia-awg2/Dockerfile` if present),
-    /// restores `/opt/amnezia/awg/`, and restarts the container.
+    /// keys, and `clientsTable`: updates packages inside the container (and rebuilds
+    /// `/opt/amnezia/amnezia-awg2/Dockerfile` if present), restores `/opt/amnezia/awg/`, and restarts the container.
+    ///
+    /// The server config is left untouched. Adding obfuscation settings to it would break every existing
+    /// client key (including ones issued by the official Amnezia app), which lack them.
     public func updateAmneziaContainer(containerName: String? = nil) async throws -> ServerMaintenanceReport {
         let container = try await resolveRunningContainer(preferred: containerName)
-
-        // 1. Read existing wg0.conf inside the container and ensure all AWG 3.1 settings exist
-        let readOut = try await executor.execute("docker exec \(container) sh -c 'cat /opt/amnezia/awg/wg0.conf 2>/dev/null || true'")
-        let existingWg0 = readOut.stdout
-        let upgradedWg0 = Self.upgradeWg0ConfToAwg31IfNeeded(existingWg0)
-        let wg0B64 = Data(upgradedWg0.utf8).base64EncodedString()
 
         let updateScript = """
         set -e
         BACKUP_DIR="/tmp/amnezia_awg_backup_$$"
         mkdir -p "$BACKUP_DIR"
         docker cp "\(container):/opt/amnezia/awg/." "$BACKUP_DIR/"
-
-        echo "\(wg0B64)" | base64 -d > "$BACKUP_DIR/wg0.conf"
-        chmod 600 "$BACKUP_DIR/wg0.conf"
 
         echo "=== Updating container packages ==="
         docker exec "\(container)" sh -c '
@@ -428,7 +438,7 @@ public final class AmneziaServerManager: Sendable {
 
         return ServerMaintenanceReport(
             title: "AmneziaWG Updated",
-            summary: "Container '\(container)' updated and AWG 3.1 configuration synced with all existing users preserved.",
+            summary: "Container '\(container)' updated and restarted with all existing users preserved.",
             logOutput: logText,
             isRebootRequired: false,
             succeeded: true
@@ -551,7 +561,7 @@ public final class AmneziaServerManager: Sendable {
         echo ""
         echo "=== Container \(container) Status & WireGuard Interface ==="
         docker ps -a --filter "name=\(container)" --format "table {{.Names}}\\t{{.Status}}\\t{{.Ports}}" 2>/dev/null || true
-        docker exec \(container) sh -c '(awg show wg0 || wg show wg0) 2>/dev/null' || true
+        docker exec \(container) sh -c '(awg show || wg show) 2>/dev/null' || true
         echo ""
         echo "=== Recent Container Logs (last \(tailLines) lines) ==="
         docker logs --tail \(tailLines) \(container) 2>&1 || true
@@ -635,17 +645,20 @@ public final class AmneziaServerManager: Sendable {
             exit 2
         fi
 
-        docker exec "$CONTAINER" sh -c '
+        # amnezia-awg2 runs /opt/amnezia/awg/awg0.conf, the legacy amnezia-awg wg0.conf.
+        # An existing server (either file present) is never touched: its keys back every issued config.
+        if [ "$CONTAINER" = "amnezia-awg2" ]; then CONF=/opt/amnezia/awg/awg0.conf; else CONF=/opt/amnezia/awg/wg0.conf; fi
+        docker exec -e CONF="$CONF" "$CONTAINER" sh -c '
         mkdir -p /opt/amnezia/awg
-        if [ ! -f /opt/amnezia/awg/wg0.conf ]; then
-            echo "\(wg0B64)" | base64 -d > /opt/amnezia/awg/wg0.conf
-            chmod 600 /opt/amnezia/awg/wg0.conf
+        if [ ! -f /opt/amnezia/awg/awg0.conf ] && [ ! -f /opt/amnezia/awg/wg0.conf ]; then
+            echo "\(wg0B64)" | base64 -d > "$CONF"
+            chmod 600 "$CONF"
             echo "\(serverKeys.privateKeyBase64)" > /opt/amnezia/awg/wireguard_server_private_key.key
             echo "\(serverKeys.publicKeyBase64)" > /opt/amnezia/awg/wireguard_server_public_key.key
             echo "\(psk)" > /opt/amnezia/awg/wireguard_psk.key
             echo "[]" > /opt/amnezia/awg/clientsTable
-            (awg-quick down /opt/amnezia/awg/wg0.conf 2>/dev/null || wg-quick down /opt/amnezia/awg/wg0.conf 2>/dev/null || true)
-            (awg-quick up /opt/amnezia/awg/wg0.conf || wg-quick up /opt/amnezia/awg/wg0.conf)
+            (awg-quick down "$CONF" 2>/dev/null || wg-quick down "$CONF" 2>/dev/null || true)
+            (awg-quick up "$CONF" || wg-quick up "$CONF")
         fi
         '
         """
@@ -657,6 +670,25 @@ public final class AmneziaServerManager: Sendable {
             throw AmneziaServerManagerError.remoteCommandFailed(out.stderr.isEmpty ? out.stdout : out.stderr)
         }
         return try await inspectServer()
+    }
+
+    /// The tunnel interface of `container`: `awg0` (config `/opt/amnezia/awg/awg0.conf`) in the current
+    /// `amnezia-awg2` container, `wg0` (`wg0.conf`) in the legacy `amnezia-awg` one. awg0.conf wins when
+    /// both exist: older versions of this app wrote a stray wg0.conf into `amnezia-awg2` containers.
+    private func resolveInterface(container: String) async throws -> String {
+        let out = try await executor.execute(
+            "docker exec \(container) sh -c 'if [ -f /opt/amnezia/awg/awg0.conf ]; then echo awg0; elif [ -f /opt/amnezia/awg/wg0.conf ]; then echo wg0; fi'"
+        )
+        return Self.interface(forContainer: container, detected: out.stdout.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    public static func interface(forContainer container: String, detected: String) -> String {
+        if detected == "awg0" || detected == "wg0" { return detected }
+        return container == "amnezia-awg" ? "wg0" : "awg0"
+    }
+
+    public static func configPath(forInterface iface: String) -> String {
+        "/opt/amnezia/awg/\(iface).conf"
     }
 
     private func resolveRunningContainer(preferred: String?) async throws -> String {

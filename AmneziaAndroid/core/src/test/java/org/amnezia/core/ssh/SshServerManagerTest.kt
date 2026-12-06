@@ -169,17 +169,18 @@ class SshServerManagerTest {
         assertEquals("on", decodedProfile.awg3!!["RandomTrailers"])
         assertEquals("on", decodedProfile.awg3!!["DisableCookies"])
 
-        // Verify applyScript uses chmod 600 on wg0.conf & clientsTable, live `awg set wg0 peer`, and docker restart fallback
+        // amnezia-awg2 keeps its config in awg0.conf (interface awg0), like the official app's server scripts
         val createCmd = executedCommands.last()
-        assertTrue(createCmd.contains("chmod 600 /opt/amnezia/awg/wg0.conf /opt/amnezia/awg/clientsTable"))
-        assertTrue(createCmd.contains("awg set wg0 peer"))
+        assertTrue(createCmd.contains("chmod 600 /opt/amnezia/awg/awg0.conf /opt/amnezia/awg/clientsTable"))
+        assertTrue(createCmd.contains("awg set awg0 peer"))
+        assertFalse(createCmd.contains("/opt/amnezia/awg/wg0.conf"))
         assertTrue(createCmd.contains("docker restart \"amnezia-awg2\""))
 
         // Revoke user and verify script
         manager.revokeUser(created.user.clientId, containerName = "amnezia-awg2")
         val revokeCmd = executedCommands.last()
-        assertTrue(revokeCmd.contains("chmod 600 /opt/amnezia/awg/wg0.conf /opt/amnezia/awg/clientsTable"))
-        assertTrue(revokeCmd.contains("awg set wg0 peer \"${created.user.clientId}\" remove"))
+        assertTrue(revokeCmd.contains("chmod 600 /opt/amnezia/awg/awg0.conf /opt/amnezia/awg/clientsTable"))
+        assertTrue(revokeCmd.contains("awg set awg0 peer \"${created.user.clientId}\" remove"))
         assertTrue(revokeCmd.contains("docker restart \"amnezia-awg2\""))
 
         // Test peer removal helper
@@ -281,5 +282,56 @@ class SshServerManagerTest {
 
         val rebootOut = manager.rebootServer()
         assertTrue(rebootOut.success)
+    }
+
+    @Test
+    fun serverConfigFollowsTheContainerLayout() {
+        // What is on disk wins: a stray wg0.conf next to awg0.conf must not be picked.
+        assertEquals("awg0", SshServerManager.interfaceFor("amnezia-awg2", "awg0"))
+        assertEquals("wg0", SshServerManager.interfaceFor("amnezia-awg", "wg0"))
+        // Nothing on disk yet: fall back to the official layout of each container.
+        assertEquals("awg0", SshServerManager.interfaceFor("amnezia-awg2", ""))
+        assertEquals("wg0", SshServerManager.interfaceFor("amnezia-awg", ""))
+        assertEquals("/opt/amnezia/awg/awg0.conf", SshServerManager.configPathFor("awg0"))
+    }
+
+    @Test
+    fun createUserFailsInsteadOfIssuingAKeyWithoutTheServerConfig() = runTest {
+        val executor = SshExecutor { cmd ->
+            val out = buildString {
+                if (cmd.contains("DOCKER_INSTALLED=1")) {
+                    appendLine("DOCKER_INSTALLED=1")
+                    appendLine("CONTAINER_NAME=amnezia-awg2")
+                    appendLine("CONTAINER_STATE=running")
+                }
+                if (cmd.contains("---WG_CONF_BEGIN---")) {
+                    appendLine("---WG_CONF_BEGIN---")
+                    appendLine("---WG_CONF_END---")
+                }
+                if (cmd.contains("---CLIENTS_BEGIN---")) {
+                    appendLine("---CLIENTS_BEGIN---")
+                    appendLine("[]")
+                    appendLine("---CLIENTS_END---")
+                }
+            }
+            SshCommandResult(exitCode = 0, stdout = out, stderr = "")
+        }
+        val manager = SshServerManager(executor, "203.0.113.1")
+        val error = runCatching { manager.createUser(clientName = "Phone") }.exceptionOrNull()
+        assertTrue(error is IllegalStateException)
+    }
+
+    @Test
+    fun containerUpdateNeverRewritesTheServerConfig() = runTest {
+        val commands = mutableListOf<String>()
+        val executor = SshExecutor { cmd ->
+            commands.add(cmd)
+            val out = if (cmd.contains("DOCKER_INSTALLED=1")) {
+                "DOCKER_INSTALLED=1\nCONTAINER_NAME=amnezia-awg2\nCONTAINER_STATE=running\n"
+            } else ""
+            SshCommandResult(exitCode = 0, stdout = out, stderr = "")
+        }
+        SshServerManager(executor, "203.0.113.1").updateAmneziaContainer()
+        assertTrue(commands.none { it.contains("base64 -d >") && it.contains(".conf") })
     }
 }
