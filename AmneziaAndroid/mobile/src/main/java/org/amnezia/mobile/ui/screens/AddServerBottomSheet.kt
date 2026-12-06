@@ -9,11 +9,17 @@ import android.Manifest
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.util.Size
+import android.view.MotionEvent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ExperimentalGetImage
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
@@ -75,7 +81,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.google.mlkit.vision.barcode.BarcodeScanner
+import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.barcode.ZoomSuggestionOptions
+import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import org.amnezia.core.diagnostics.CrashReporter
 import org.amnezia.core.parsers.QrCodeChunkAssembler
@@ -374,8 +384,55 @@ private fun QrScanTab(
     DisposableEffect(lifecycleOwner, useFrontCamera) {
         val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
         val executor = Executors.newSingleThreadExecutor()
-        val barcodeScanner = BarcodeScanning.getClient()
+        var barcodeScanner: BarcodeScanner? = null
         var boundProvider: ProcessCameraProvider? = null
+        // Same frame decoded many times per second while the screen shows one part: skip repeats.
+        var lastProcessedCode: String? = null
+
+        fun handleBarcode(barcode: Barcode) {
+            if (isScanned) return
+            val rawValue = barcode.rawValue
+            val rawBytes = barcode.rawBytes
+            if (rawValue.isNullOrBlank() && (rawBytes == null || rawBytes.isEmpty())) return
+            val key = rawValue ?: rawBytes!!.joinToString("") { "%02x".format(it) }
+            if (key == lastProcessedCode) return
+            lastProcessedCode = key
+
+            when (val result = chunkAssembler.processScannedCode(rawValue, rawBytes)) {
+                is QrScanResult.Single -> {
+                    isScanned = true
+                    scanError = null
+                    chunkProgress = null
+                    appState.addProfile(result.profile)
+                    onSuccess()
+                }
+                is QrScanResult.Completed -> {
+                    isScanned = true
+                    scanError = null
+                    chunkProgress = null
+                    appState.addProfile(result.profile)
+                    onSuccess()
+                }
+                is QrScanResult.ChunkProgress -> {
+                    scanError = null
+                    chunkProgress = result.received to result.total
+                }
+                is QrScanResult.Invalid -> {
+                    // A failed multi-part assembly resets the assembler: drop stale progress.
+                    chunkProgress = null
+                    scanError = result.reason
+                    if (lastReportedScanError != result.reason) {
+                        lastReportedScanError = result.reason
+                        val magicHex = rawBytes?.take(4)?.joinToString("") { "%02x".format(it) } ?: "none"
+                        CrashReporter.recordNonFatal(
+                            "QrScanTab",
+                            IllegalArgumentException(result.reason),
+                            "QR decode failed (textLen=${rawValue?.length ?: 0}, bytesLen=${rawBytes?.size ?: 0}, magic=$magicHex)"
+                        )
+                    }
+                }
+            }
+        }
 
         cameraProviderFuture.addListener({
             try {
@@ -398,73 +455,81 @@ private fun QrScanTab(
                     it.surfaceProvider = previewView.surfaceProvider
                 }
 
+                // Official Amnezia splits configs into 850-byte parts, so a full part is a
+                // ~113x113-module QR. CameraX's default 640x480 analysis frames leave ~2 px per
+                // module, which ML Kit cannot read off a monitor: only the small last part decoded
+                // and the scan stalled at "Part 1 of 2". Analyze at up to 1080p instead.
                 val imageAnalysis = ImageAnalysis.Builder()
+                    .setResolutionSelector(
+                        ResolutionSelector.Builder()
+                            .setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
+                            .setResolutionStrategy(
+                                ResolutionStrategy(
+                                    Size(1920, 1080),
+                                    ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER
+                                )
+                            )
+                            .build()
+                    )
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                     .build()
 
-                imageAnalysis.setAnalyzer(executor) { imageProxy ->
-                    val mediaImage = imageProxy.image
-                    if (mediaImage != null && !isScanned) {
-                        val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
-                        barcodeScanner.process(image)
-                            .addOnSuccessListener { barcodes ->
-                                for (barcode in barcodes) {
-                                    val rawValue = barcode.rawValue
-                                    val rawBytes = barcode.rawBytes
-                                    if ((!rawValue.isNullOrBlank() || (rawBytes != null && rawBytes.isNotEmpty())) && !isScanned) {
-                                        when (val result = chunkAssembler.processScannedCode(rawValue, rawBytes)) {
-                                            is QrScanResult.Single -> {
-                                                isScanned = true
-                                                scanError = null
-                                                chunkProgress = null
-                                                appState.addProfile(result.profile)
-                                                onSuccess()
-                                                break
-                                            }
-                                            is QrScanResult.Completed -> {
-                                                isScanned = true
-                                                scanError = null
-                                                chunkProgress = null
-                                                appState.addProfile(result.profile)
-                                                onSuccess()
-                                                break
-                                            }
-                                            is QrScanResult.ChunkProgress -> {
-                                                scanError = null
-                                                chunkProgress = result.received to result.total
-                                            }
-                                            is QrScanResult.Invalid -> {
-                                                scanError = result.reason
-                                                if (lastReportedScanError != result.reason) {
-                                                    lastReportedScanError = result.reason
-                                                    val magicHex = rawBytes?.take(4)?.joinToString("") { "%02x".format(it) } ?: "none"
-                                                    CrashReporter.recordNonFatal(
-                                                        "QrScanTab",
-                                                        IllegalArgumentException(result.reason),
-                                                        "QR decode failed (textLen=${rawValue?.length ?: 0}, bytesLen=${rawBytes?.size ?: 0}, magic=$magicHex)"
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            .addOnCompleteListener {
-                                imageProxy.close()
-                            }
-                    } else {
-                        imageProxy.close()
-                    }
-                }
-
                 scanError = null
                 cameraProvider.unbindAll()
-                cameraProvider.bindToLifecycle(
+                val camera = cameraProvider.bindToLifecycle(
                     lifecycleOwner,
                     cameraSelector,
                     preview,
                     imageAnalysis
                 )
+
+                // Like the official app: QR only, and let ML Kit zoom in on small/dense codes.
+                val zoomOptions = ZoomSuggestionOptions.Builder { zoomRatio ->
+                    camera.cameraControl.setZoomRatio(zoomRatio)
+                    true
+                }.apply {
+                    camera.cameraInfo.zoomState.value?.maxZoomRatio?.let { setMaxSupportedZoomRatio(it) }
+                }.build()
+                val scanner = BarcodeScanning.getClient(
+                    BarcodeScannerOptions.Builder()
+                        .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+                        .setZoomSuggestionOptions(zoomOptions)
+                        .build()
+                )
+                barcodeScanner = scanner
+
+                imageAnalysis.setAnalyzer(executor) { imageProxy ->
+                    val mediaImage = imageProxy.image
+                    if (mediaImage == null || isScanned) {
+                        imageProxy.close()
+                        return@setAnalyzer
+                    }
+                    val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
+                    scanner.process(image)
+                        .addOnSuccessListener { barcodes ->
+                            // A cycling multi-part QR shows one part at a time; process every result.
+                            for (barcode in barcodes) {
+                                handleBarcode(barcode)
+                                if (isScanned) break
+                            }
+                        }
+                        .addOnCompleteListener { imageProxy.close() }
+                }
+
+                // Tap the preview to refocus (monitors at an angle often confuse continuous AF).
+                previewView.setOnTouchListener { view, event ->
+                    if (event.action == MotionEvent.ACTION_UP) {
+                        val point = previewView.meteringPointFactory.createPoint(event.x, event.y)
+                        camera.cameraControl.startFocusAndMetering(
+                            FocusMeteringAction.Builder(
+                                point,
+                                FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE
+                            ).build()
+                        )
+                        view.performClick()
+                    }
+                    true
+                }
             } catch (e: Exception) {
                 CrashReporter.recordNonFatal("QrScanTab", e, "CameraX bindToLifecycle failed")
                 scanError = e.localizedMessage ?: "Unable to start camera"
@@ -473,7 +538,8 @@ private fun QrScanTab(
 
         onDispose {
             runCatching { boundProvider?.unbindAll() }
-            runCatching { barcodeScanner.close() }
+            runCatching { barcodeScanner?.close() }
+            previewView.setOnTouchListener(null)
             executor.shutdown()
         }
     }
@@ -481,7 +547,7 @@ private fun QrScanTab(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(280.dp)
+            .height(340.dp)
             .clip(RoundedCornerShape(16.dp))
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp)),
         contentAlignment = Alignment.Center
@@ -508,7 +574,7 @@ private fun QrScanTab(
                     .padding(bottom = 14.dp)
             ) {
                 Text(
-                    text = "Part $received of $total scanned — scan next QR",
+                    text = "Part $received of $total scanned — keep the camera on the QR",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     fontWeight = FontWeight.Bold,

@@ -81,4 +81,82 @@ class QrCodeChunkAssemblerTest {
         assertTrue(result is QrScanResult.Completed)
         assertEquals("198.51.100.25", (result as QrScanResult.Completed).profile.host)
     }
+
+    /** Mirrors official amnezia-client qrCodeUtils::generateQrCodeImageSeries (850-byte chunks, QDataStream, Base64URL). */
+    private fun officialQrSeries(data: ByteArray): List<String> {
+        val k = 850
+        val count = (data.size + k - 1) / k
+        return (0 until count).map { idx ->
+            val part = data.copyOfRange(idx * k, minOf(data.size, (idx + 1) * k))
+            Base64.getUrlEncoder().withoutPadding().encodeToString(wrapAmneziaChunk(count, idx, part))
+        }
+    }
+
+    /** Qt qCompress: 4-byte BE length + zlib stream (level 8). */
+    private fun qCompress(bytes: ByteArray): ByteArray {
+        val d = java.util.zip.Deflater(8)
+        d.setInput(bytes); d.finish()
+        val out = java.io.ByteArrayOutputStream()
+        out.write(ByteBuffer.allocate(4).order(ByteOrder.BIG_ENDIAN).putInt(bytes.size).array())
+        val buf = ByteArray(1024)
+        while (!d.finished()) { val n = d.deflate(buf); out.write(buf, 0, n) }
+        d.end()
+        return out.toByteArray()
+    }
+
+    private fun officialAwgExportJson(): String {
+        val rnd = java.util.Random(42)
+        fun hex(n: Int) = (0 until n).joinToString("") { "%02x".format(rnd.nextInt(256)) }
+        val wg = WgQuickConfigParser.serialize(sampleProfile)
+        val lastConfig = org.json.JSONObject()
+            .put("config", wg)
+            .put("hostName", "198.51.100.25").put("port", 51820)
+            .put("client_priv_key", sampleProfile.privateKey)
+            .put("server_pub_key", sampleProfile.publicKey)
+            .put("client_ip", "10.8.1.2")
+            .put("Jc", "4").put("Jmin", "40").put("Jmax", "70").put("S1", "15").put("S2", "30")
+            .put("H1", "12345678").put("H2", "87654321").put("H3", "11223344").put("H4", "44332211")
+            .put("I1", "<b 0x${hex(700)}>")
+            .put("I2", "<b 0x${hex(300)}>")
+        val awg = org.json.JSONObject().put("last_config", lastConfig.toString(4)).put("port", "51820")
+        val container = org.json.JSONObject().put("container", "amnezia-awg").put("awg", awg)
+        return org.json.JSONObject()
+            .put("containers", org.json.JSONArray().put(container))
+            .put("defaultContainer", "amnezia-awg")
+            .put("description", "Frankfurt AWG")
+            .put("dns1", "1.1.1.1").put("dns2", "1.0.0.1")
+            .put("hostName", "198.51.100.25")
+            .toString(4)
+    }
+
+    @Test
+    fun decodesOfficialTwoPartQrSeriesInAnyOrderWithRepeats() {
+        val compressed = qCompress(officialAwgExportJson().toByteArray(Charsets.UTF_8))
+        val series = officialQrSeries(compressed)
+        assertTrue("expected multi-part series, got ${series.size} (compressed=${compressed.size})", series.size >= 2)
+
+        val assembler = QrCodeChunkAssembler()
+        // Camera sees the last part first, then the same part again (screen cycles), then the rest.
+        assertEquals(QrScanResult.ChunkProgress(1, series.size), assembler.processScannedCode(series.last()))
+        assertEquals(QrScanResult.ChunkProgress(1, series.size), assembler.processScannedCode(series.last()))
+        var result: QrScanResult? = null
+        for (code in series.dropLast(1)) result = assembler.processScannedCode(code)
+        assertTrue("got $result", result is QrScanResult.Completed)
+        assertEquals("198.51.100.25", (result as QrScanResult.Completed).profile.host)
+        assertEquals(51820, result.profile.port)
+    }
+
+    @Test
+    fun decodesOfficialPlainTextQrSeries() {
+        // exportUiController / subscriptionUiController chunk the vpn:// text itself.
+        val vpnUrl = "vpn://" + Base64.getUrlEncoder().withoutPadding()
+            .encodeToString(qCompress(officialAwgExportJson().toByteArray(Charsets.UTF_8)))
+        val series = officialQrSeries(vpnUrl.toByteArray(Charsets.UTF_8))
+        assertTrue(series.size >= 2)
+        val assembler = QrCodeChunkAssembler()
+        var result: QrScanResult? = null
+        for (code in series) result = assembler.processScannedCode(code)
+        assertTrue("got $result", result is QrScanResult.Completed)
+        assertEquals("198.51.100.25", (result as QrScanResult.Completed).profile.host)
+    }
 }
