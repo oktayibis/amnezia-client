@@ -33,7 +33,8 @@ Repo → Settings → Secrets and variables → Actions:
 | `ANDROID_KEY_PASSWORD` | Anahtar şifresi |
 | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | *(İsteğe bağlı)* Google Play Console API Service Account JSON içeriği. Tanımlandığında `.aab` paketleri otomatik olarak Internal Testing (`internal` ve `tv:internal`) kanalına yüklenir. İlk `.aab` Google Play kuralları gereği Play Console'dan bir kez elle yüklenmelidir. |
 | `ANDROID_GOOGLE_SERVICES_JSON_BASE64` | *(İsteğe bağlı)* Firebase Crashlytics için `base64 -i google-services.json` çıktısı (`com.oktayibis.awgconnect`). |
-| `PLAY_TRACK` *(repo variable, secret değil)* | *(İsteğe bağlı)* Yükleme kanalı: `internal` (varsayılan), `alpha` (kapalı test) veya `beta`. TV aynı adlı `tv:` kanalına yüklenir. Play Console adımları için [PLAY_STORE.md](PLAY_STORE.md). |
+| `PLAY_TRACK` *(repo variable, secret değil)* | *(İsteğe bağlı)* Yükleme kanalı: `internal` (varsayılan), `alpha` (kapalı test) veya `beta`. Sadece telefon paketini etkiler. Play Console adımları için [PLAY_STORE.md](PLAY_STORE.md). |
+| `PLAY_TV_TRACK` *(repo variable)* | *(İsteğe bağlı)* Android TV kanalı, `tv:` öneki eklenir: `internal` (varsayılan) veya Console'da açtığınız TV kapalı test kanalının adı. |
 
 | `MACOS_CERTIFICATE_P12_BASE64` | İmza sertifikası + özel anahtar: Anahtar Zinciri → sertifika → Dışa Aktar (.p12), sonra `base64 -i cert.p12` |
 | `MACOS_CERTIFICATE_PASSWORD` | .p12 dışa aktarılırken verilen şifre |
