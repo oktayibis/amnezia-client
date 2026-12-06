@@ -27,7 +27,7 @@ Kod tarafındaki Play gereksinimleri karşılanıyor (Aralık 2026):
 Production erişimi için en az **12 test kullanıcısının 14 gün kesintisiz** kapalı testte kalması gerekir. Internal test bu süreye sayılmaz.
 
 1. Testing → Closed testing → kanal oluşturun (API adı `alpha`). Test kullanıcılarını e-posta listesi veya Google Grubu ile ekleyin.
-2. GitHub → Settings → Variables → `PLAY_TRACK` = `alpha`. Sonraki tag'ler telefon AAB'sini `alpha`, TV AAB'sini `tv:alpha` kanalına yükler (varsayılan `internal`).
+2. GitHub → Settings → Variables → `PLAY_TRACK` = `alpha`. Sonraki tag'ler telefon AAB'sini `alpha` kanalına yükler (varsayılan `internal`). TV AAB'si `tv:internal`'da kalır: Play TV için hazır kapalı test kanalı açmaz ve kapalı test şartını telefon kanalı karşılar. TV'yi de kapalı teste almak isterseniz Console'da TV kapalı test kanalı açıp `PLAY_TV_TRACK` değişkenine adını verin.
 3. 14 gün dolunca Dashboard → **Apply for production**. İnceleme genellikle 7 gün kadar sürer.
 
 ## 3. Doldurulacak formlar ve önerilen cevaplar
@@ -74,6 +74,6 @@ Production erişimi için en az **12 test kullanıcısının 14 gün kesintisiz*
 
 ## 5. Her sürümden önce
 
-- `v<major>.<minor>.<patch>` tag'i atın. Pipeline AAB'leri imzalar ve `PLAY_TRACK` kanalına yükler.
+- `v<major>.<minor>.<patch>` tag'i atın. Pipeline AAB'leri imzalar ve `PLAY_TRACK` (telefon) ile `PLAY_TV_TRACK` (TV) kanallarına yükler.
 - App bundle explorer'da "16 KB: supported" ve hedef API'yi kontrol edin.
 - Pre-launch report'taki çökme ve erişilebilirlik uyarılarına bakın.

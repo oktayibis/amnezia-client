@@ -272,8 +272,12 @@ jobs:
     env:
       # Repository variable PLAY_TRACK picks the testing track: "internal" (default), "alpha"
       # (closed testing: new personal accounts need 12 testers for 14 days on a closed track
-      # before production access) or "beta" (open testing). TV uses the matching "tv:" track.
+      # before production access) or "beta" (open testing).
       PLAY_TRACK: ${{ vars.PLAY_TRACK || 'internal' }}
+      # PLAY_TV_TRACK picks the Android TV track independently (the "tv:" prefix is added here).
+      # Play creates no TV closed-testing track by default, and the closed-test requirement is
+      # met by the phone track, so TV stays on "internal" unless this variable is set.
+      PLAY_TV_TRACK: ${{ vars.PLAY_TV_TRACK || 'internal' }}
     steps:
       - name: Check Play Store credentials
         id: creds
@@ -332,7 +336,7 @@ jobs:
           packageName: com.oktayibis.awgconnect
           releaseFiles: dist-extra/AWGConnect-${{ steps.ver.outputs.name }}-androidtv.aab
           mappingFile: dist-extra/mapping-androidtv-${{ steps.ver.outputs.name }}.txt
-          track: tv:${{ env.PLAY_TRACK }}
+          track: tv:${{ env.PLAY_TV_TRACK }}
           status: completed
 
       - name: Fallback — Upload Android TV AAB as draft
@@ -345,7 +349,7 @@ jobs:
           packageName: com.oktayibis.awgconnect
           releaseFiles: dist-extra/AWGConnect-${{ steps.ver.outputs.name }}-androidtv.aab
           mappingFile: dist-extra/mapping-androidtv-${{ steps.ver.outputs.name }}.txt
-          track: tv:${{ env.PLAY_TRACK }}
+          track: tv:${{ env.PLAY_TV_TRACK }}
           status: draft
 
       - name: Warn when the TV upload failed
