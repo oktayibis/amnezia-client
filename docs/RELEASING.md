@@ -32,12 +32,14 @@ Repo → Settings → Secrets and variables → Actions:
 | `ANDROID_KEY_ALIAS` | Anahtar alias'ı (ör. `upload`) |
 | `ANDROID_KEY_PASSWORD` | Anahtar şifresi |
 | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | *(İsteğe bağlı)* Google Play Console API Service Account JSON içeriği. Tanımlandığında `.aab` paketleri otomatik olarak Internal Testing (`internal` ve `tv:internal`) kanalına yüklenir. İlk `.aab` Google Play kuralları gereği Play Console'dan bir kez elle yüklenmelidir. |
+| `ANDROID_GOOGLE_SERVICES_JSON_BASE64` | *(İsteğe bağlı)* Firebase Crashlytics için `base64 -i google-services.json` çıktısı (`com.oktayibis.awgconnect`). |
 
 | `MACOS_CERTIFICATE_P12_BASE64` | İmza sertifikası + özel anahtar: Anahtar Zinciri → sertifika → Dışa Aktar (.p12), sonra `base64 -i cert.p12` |
 | `MACOS_CERTIFICATE_PASSWORD` | .p12 dışa aktarılırken verilen şifre |
 | `MACOS_APP_PROFILE_BASE64` | `com.oktayibis.awgconnect.mac` provisioning profile'ı, `base64 -i app.provisionprofile` |
 | `MACOS_TUNNEL_PROFILE_BASE64` | `com.oktayibis.awgconnect.mac.tunnel` provisioning profile'ı, `base64 -i tunnel.provisionprofile` |
 | `MACOS_NOTARY_KEY_BASE64`, `MACOS_NOTARY_KEY_ID`, `MACOS_NOTARY_ISSUER_ID` | *(İsteğe bağlı)* App Store Connect API anahtarı (.p8). Verilirse DMG notarize edilir; sadece Developer ID sertifikasıyla anlamlıdır. |
+| `MACOS_GOOGLE_SERVICE_INFO_PLIST_BASE64` | *(İsteğe bağlı)* macOS Firebase Crashlytics için `base64 -i GoogleService-Info.plist` çıktısı (`com.oktayibis.awgconnect.mac`). |
 
 Secret'lar eksikse workflow hata vererek durur; imzasız dosya yayınlanmaz.
 

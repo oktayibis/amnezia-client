@@ -61,6 +61,11 @@ for plist in "$APP/Contents/Info.plist" "$APPEX/Contents/Info.plist"; do
     /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$plist"
 done
 
+if [[ -n "${GOOGLE_SERVICE_INFO_PLIST:-}" && -f "${GOOGLE_SERVICE_INFO_PLIST}" ]]; then
+    echo "==> Embedding GoogleService-Info.plist"
+    cp "$GOOGLE_SERVICE_INFO_PLIST" "$APP/Contents/Resources/GoogleService-Info.plist"
+fi
+
 # Signed entitlements = the target's entitlements file + the identifiers Xcode adds,
 # which the provisioning profile must allow.
 entitlements() { # source file, bundle id, output

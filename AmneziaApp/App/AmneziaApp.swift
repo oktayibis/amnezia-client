@@ -8,6 +8,7 @@ public struct AmneziaApp: App {
     @AppStorage("awg_privacy_notice_accepted") private var isPrivacyNoticeAccepted: Bool = false
 
     public init() {
+        CrashReporter.configure()
         configureAppAppearance()
     }
 
@@ -58,6 +59,7 @@ public struct AmneziaApp: App {
             _ = try appState.importFromText(urlString)
             HapticFeedback.notification(type: .success)
         } catch {
+            CrashReporter.record(error, context: "ios_url_import")
             appState.errorMessage = "Failed to import URL: \(error.localizedDescription)"
         }
     }

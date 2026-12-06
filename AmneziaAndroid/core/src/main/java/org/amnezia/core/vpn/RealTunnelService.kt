@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.amnezia.awg.backend.GoBackend
 import org.amnezia.awg.backend.Tunnel
+import org.amnezia.core.diagnostics.CrashReporter
 import org.amnezia.core.models.ConnectionState
 import org.amnezia.core.models.ConnectionStats
 import org.amnezia.core.models.ServerProfile
@@ -106,6 +107,7 @@ class RealTunnelService(
             startStatsPolling(profile, options.dnsOverride)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start AmneziaWG tunnel", e)
+            CrashReporter.recordNonFatal(TAG, e, "Failed to start AmneziaWG tunnel")
             _state.value = ConnectionState.Error(e.localizedMessage ?: "Failed to establish VPN tunnel")
             stopStatsPolling()
             notificationHelper.cancel()
@@ -138,6 +140,7 @@ class RealTunnelService(
             }
         } catch (e: Exception) {
             Log.w(TAG, "Error while bringing tunnel down", e)
+            CrashReporter.recordNonFatal(TAG, e, "Error while bringing tunnel down")
         } finally {
             _state.value = ConnectionState.Disconnected
             _stats.value = ConnectionStats()

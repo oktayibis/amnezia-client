@@ -9,6 +9,9 @@ options:
 packages:
   WireGuardKit:
     path: Vendor/WireGuardKit
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk.git
+    from: "11.0.0"
 
 settings:
   base:
@@ -75,12 +78,29 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: NO
+        DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
     dependencies:
       - target: AmneziaCore
       - target: AmneziaTunnel
+      - package: Firebase
+        product: FirebaseCrashlytics
       - sdk: AVFoundation.framework
       - sdk: Vision.framework
       - sdk: PhotosUI.framework
+    postBuildScripts:
+      - name: Upload Crashlytics dSYMs
+        basedOnDependencyAnalysis: false
+        script: |
+          PLIST="${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/GoogleService-Info.plist"
+          RUN_SCRIPT="${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run"
+          if [ -f "$PLIST" ] && [ -x "$RUN_SCRIPT" ]; then
+            "$RUN_SCRIPT"
+          fi
+        inputFiles:
+          - "${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}"
+          - "${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${PRODUCT_NAME}"
+          - "${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist"
+          - "$(BUILT_PRODUCTS_DIR)/$(INFOPLIST_PATH)"
 
   # Builds libwg-go.a (amneziawg-go) with `make` into BUILT_PRODUCTS_DIR.
   WireGuardGoBridgeiOS:
@@ -203,13 +223,30 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         COMBINE_HIDPI_IMAGES: YES
         ENABLE_HARDENED_RUNTIME: YES
+        DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
     dependencies:
       - target: AmneziaCoreMac
       - target: AmneziaTunnelMac
+      - package: Firebase
+        product: FirebaseCrashlytics
       - sdk: Network.framework
       - sdk: NetworkExtension.framework
       - sdk: AppKit.framework
       - sdk: UniformTypeIdentifiers.framework
+    postBuildScripts:
+      - name: Upload Crashlytics dSYMs
+        basedOnDependencyAnalysis: false
+        script: |
+          PLIST="${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/GoogleService-Info.plist"
+          RUN_SCRIPT="${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run"
+          if [ -f "$PLIST" ] && [ -x "$RUN_SCRIPT" ]; then
+            "$RUN_SCRIPT"
+          fi
+        inputFiles:
+          - "${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}"
+          - "${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${PRODUCT_NAME}"
+          - "${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist"
+          - "$(BUILT_PRODUCTS_DIR)/$(INFOPLIST_PATH)"
 
   AmneziaTunnelMac:
     type: app-extension
