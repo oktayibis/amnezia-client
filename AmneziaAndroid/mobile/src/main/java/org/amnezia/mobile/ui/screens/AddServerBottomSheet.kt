@@ -619,18 +619,57 @@ private fun FileImportTab(
     appState: MobileAppState,
     onSuccess: () -> Unit
 ) {
+    val context = LocalContext.current
     var errorText by remember { mutableStateOf<String?>(null) }
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
-        if (uri != null) {
-            try {
-                appState.importFromUri(uri)
-                onSuccess()
+        if (uri == null) return@rememberLauncherForActivityResult
+        errorText = null
+        val isImage = context.contentResolver.getType(uri)?.startsWith("image/") == true
+        if (isImage) {
+            // A screenshot or photo of a QR code: decode it on-device like the camera scanner.
+            val image = try {
+                InputImage.fromFilePath(context, uri)
             } catch (e: Exception) {
-                CrashReporter.recordNonFatal("FileImport", e, "Config file import failed")
-                errorText = "File import error: ${e.localizedMessage}"
+                CrashReporter.recordNonFatal("FileImport", e, "QR image could not be opened")
+                errorText = "Could not open image: ${e.localizedMessage}"
+                return@rememberLauncherForActivityResult
             }
+            val scanner = BarcodeScanning.getClient(
+                BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
+            )
+            scanner.process(image)
+                .addOnSuccessListener { barcodes ->
+                    val assembler = QrCodeChunkAssembler()
+                    var lastResult: QrScanResult? = null
+                    for (barcode in barcodes) {
+                        lastResult = assembler.processScannedCode(barcode.rawValue, barcode.rawBytes)
+                        if (lastResult is QrScanResult.Single || lastResult is QrScanResult.Completed) break
+                    }
+                    when (val result = lastResult) {
+                        is QrScanResult.Single -> { appState.addProfile(result.profile); onSuccess() }
+                        is QrScanResult.Completed -> { appState.addProfile(result.profile); onSuccess() }
+                        is QrScanResult.ChunkProgress -> errorText =
+                            "This image holds part ${result.received} of ${result.total} of a multi-part QR. " +
+                                "Use Scan QR to read all parts."
+                        is QrScanResult.Invalid -> errorText = result.reason
+                        null -> errorText = "No QR code found in the image"
+                    }
+                }
+                .addOnFailureListener { e ->
+                    CrashReporter.recordNonFatal("FileImport", e, "QR image decode failed")
+                    errorText = "Could not read QR code: ${e.localizedMessage}"
+                }
+                .addOnCompleteListener { scanner.close() }
+            return@rememberLauncherForActivityResult
+        }
+        try {
+            appState.importFromUri(uri)
+            onSuccess()
+        } catch (e: Exception) {
+            CrashReporter.recordNonFatal("FileImport", e, "Config file import failed")
+            errorText = "File import error: ${e.localizedMessage}"
         }
     }
 
@@ -666,7 +705,7 @@ private fun FileImportTab(
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Supports .vpn, .conf, and .json config files",
+            text = "Supports .vpn, .conf, .json files and QR code images",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

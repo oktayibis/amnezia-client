@@ -28,7 +28,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -45,8 +52,9 @@ const val PRIVACY_POLICY_URL = "https://github.com/oktayibis/amnezia-client/blob
  * with traffic and data, shown before any VPN connection can be started.
  */
 @Composable
-fun PrivacyNoticeScreen(onAccept: () -> Unit) {
+fun PrivacyNoticeScreen(onAccept: (crashReportsEnabled: Boolean) -> Unit) {
     val context = LocalContext.current
+    var sendCrashReports by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -87,8 +95,8 @@ fun PrivacyNoticeScreen(onAccept: () -> Unit) {
             ) {
                 Bullet(
                     icon = Icons.Default.VisibilityOff,
-                    title = "Zero data collection",
-                    text = "No analytics, no accounts, no logs of your browsing, DNS queries, or device."
+                    title = "No tracking",
+                    text = "No ads, no analytics, no accounts, and no logs of your browsing or DNS queries."
                 )
                 Bullet(
                     icon = Icons.Default.Lock,
@@ -103,10 +111,42 @@ fun PrivacyNoticeScreen(onAccept: () -> Unit) {
             }
         }
 
+        Spacer(modifier = Modifier.height(16.dp))
+
+        GlassCard {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = sendCrashReports,
+                        role = Role.Switch,
+                        onValueChange = { sendCrashReports = it }
+                    )
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Send crash reports (optional)",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "Crash and error traces, app and OS version, device model and a random install ID go to Google Firebase Crashlytics. Never keys, server addresses or traffic. You can change this in Settings.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Switch(checked = sendCrashReports, onCheckedChange = null)
+            }
+        }
+
         Spacer(modifier = Modifier.height(24.dp))
 
         Button(
-            onClick = onAccept,
+            onClick = { onAccept(sendCrashReports) },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),

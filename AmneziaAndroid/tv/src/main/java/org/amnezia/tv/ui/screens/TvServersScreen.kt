@@ -1,5 +1,7 @@
 package org.amnezia.tv.ui.screens
 
+import android.content.ActivityNotFoundException
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -28,6 +30,7 @@ import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.AlertDialog
@@ -82,6 +85,7 @@ fun TvServersScreen(
 
     var showAddDialog by remember { mutableStateOf(false) }
     var showServerManagementDialog by remember { mutableStateOf(false) }
+    var showReceiveFromPhone by remember { mutableStateOf(false) }
     var initialDialogText by remember { mutableStateOf("") }
     var profileToDelete by remember { mutableStateOf<ServerProfile?>(null) }
     var feedbackMessage by remember { mutableStateOf<String?>(null) }
@@ -164,10 +168,10 @@ fun TvServersScreen(
                     onClick = { showServerManagementDialog = true }
                 )
                 TvFocusableButton(
-                    text = "PASTE CLIPBOARD",
-                    icon = Icons.Default.ContentPaste,
+                    text = "SEND FROM PHONE",
+                    icon = Icons.Default.PhoneAndroid,
                     isPrimary = true,
-                    onClick = { pasteFromClipboard() }
+                    onClick = { showReceiveFromPhone = true }
                 )
                 TvFocusableButton(
                     text = "ADD SERVER",
@@ -225,9 +229,9 @@ fun TvServersScreen(
                 horizontalArrangement = Arrangement.spacedBy(20.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Card 1: Paste from Clipboard (Primary for Android TV)
+                // Card 1: Send from phone (primary for Android TV: no typing with the remote)
                 TvFocusableCard(
-                    onClick = { pasteFromClipboard() },
+                    onClick = { showReceiveFromPhone = true },
                     modifier = Modifier.weight(1f)
                 ) { isFocused ->
                     Column(
@@ -245,7 +249,7 @@ fun TvServersScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Default.ContentPaste,
+                                imageVector = Icons.Default.PhoneAndroid,
                                 contentDescription = null,
                                 tint = if (isFocused) DarkBackground else CyberGreen,
                                 modifier = Modifier.size(26.dp)
@@ -253,14 +257,14 @@ fun TvServersScreen(
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "Paste from Clipboard",
+                            text = "Send from Phone",
                             color = TextPrimary,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Instant 1-click import from copied WireGuard / AWG configuration. Fast & easy with TV remote app.",
+                            text = "Scan a QR code with your phone, paste the vpn:// key or .conf in the browser and send it to this TV.",
                             color = TextSecondary,
                             fontSize = 11.sp,
                             textAlign = TextAlign.Center,
@@ -285,7 +289,15 @@ fun TvServersScreen(
 
                 // Card 2: Import from File / USB Drive
                 TvFocusableCard(
-                    onClick = { fileLauncher.launch("*/*") },
+                    onClick = {
+                        // Many TVs ship without a document picker for ACTION_GET_CONTENT.
+                        try {
+                            fileLauncher.launch("*/*")
+                        } catch (e: ActivityNotFoundException) {
+                            feedbackMessage = "This TV has no file browser. Install one (e.g. a file manager) or use another import method."
+                            feedbackIsError = true
+                        }
+                    },
                     modifier = Modifier.weight(1f)
                 ) { isFocused ->
                     Column(
@@ -366,6 +378,13 @@ fun TvServersScreen(
             appState = appState,
             initialText = initialDialogText,
             onDismiss = { showAddDialog = false }
+        )
+    }
+
+    if (showReceiveFromPhone) {
+        TvReceiveFromPhoneDialog(
+            appState = appState,
+            onDismiss = { showReceiveFromPhone = false }
         )
     }
 
@@ -624,7 +643,13 @@ private fun TvAddServerDialog(
                     text = "SELECT CONFIG FROM STORAGE / USB",
                     icon = Icons.Default.Description,
                     isPrimary = false,
-                    onClick = { fileLauncher.launch("*/*") },
+                    onClick = {
+                        try {
+                            fileLauncher.launch("*/*")
+                        } catch (e: ActivityNotFoundException) {
+                            errorText = "This TV has no file browser. Install a file manager or use another import method."
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                 )

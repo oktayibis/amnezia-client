@@ -1,5 +1,7 @@
 package org.amnezia.tv.ui.screens
 
+import org.amnezia.core.ssh.SshHostKeyChangedException
+import org.amnezia.core.ssh.SshHostKeyStore
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -90,6 +92,9 @@ fun TvServerManagementDialog(
     }
 
     var host by remember { mutableStateOf(defaultHost) }
+    var hostKeyChanged by remember { mutableStateOf(false) }
+    // Destructive actions need a second OK press: "reboot" or "revoke:<clientId>".
+    var pendingConfirm by remember { mutableStateOf<String?>(null) }
     var portText by remember { mutableStateOf(appState.settings.lastSshPort.toString()) }
     var username by remember { mutableStateOf(appState.settings.lastSshUsername.ifBlank { "root" }) }
     var password by remember { mutableStateOf("") }
@@ -131,6 +136,11 @@ fun TvServerManagementDialog(
         isBusy = true
         errorText = null
         statusText = "Connecting to ${host.trim()} via SSH..."
+        // The user confirmed a reinstalled server: forget its old key before reconnecting.
+        if (hostKeyChanged) {
+            SshHostKeyStore.forget(host.trim(), portText.trim().toIntOrNull() ?: 22)
+            hostKeyChanged = false
+        }
         scope.launch {
             try {
                 val mgr = buildManager()
@@ -143,6 +153,7 @@ fun TvServerManagementDialog(
                 }
                 statusText = "Connected to ${st.host} (${st.containerName ?: "no container"})"
             } catch (e: Exception) {
+                hostKeyChanged = e is SshHostKeyChangedException
                 errorText = e.localizedMessage ?: "SSH connection failed"
                 statusText = null
             } finally {
@@ -403,7 +414,12 @@ fun TvServerManagementDialog(
                     }
 
                     TvFocusableButton(
-                        text = if (isBusy) "WORKING..." else if (serverStatus == null) "CONNECT SSH" else "REFRESH SERVER",
+                        text = when {
+                            isBusy -> "WORKING..."
+                            hostKeyChanged -> "TRUST NEW KEY & CONNECT"
+                            serverStatus == null -> "CONNECT SSH"
+                            else -> "REFRESH SERVER"
+                        },
                         icon = Icons.Default.Refresh,
                         isPrimary = true,
                         onClick = { if (!isBusy) connectAndInspect() },
@@ -474,10 +490,19 @@ fun TvServerManagementDialog(
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp)
                                     )
                                     TvFocusableButton(
-                                        text = "REBOOT",
+                                        text = if (pendingConfirm == "reboot") "PRESS AGAIN TO REBOOT" else "REBOOT",
                                         icon = Icons.Default.PowerSettingsNew,
                                         isPrimary = false,
-                                        onClick = { if (!isBusy) rebootVps() },
+                                        onClick = {
+                                            if (!isBusy) {
+                                                if (pendingConfirm == "reboot") {
+                                                    pendingConfirm = null
+                                                    rebootVps()
+                                                } else {
+                                                    pendingConfirm = "reboot"
+                                                }
+                                            }
+                                        },
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp)
                                     )
                                 }
@@ -644,19 +669,33 @@ fun TvServerManagementDialog(
                                         }
 
                                         TvFocusableCard(
-                                            onClick = { if (!isBusy) revokeUser(user) },
+                                            onClick = {
+                                                if (!isBusy) {
+                                                    val key = "revoke:${user.clientId}"
+                                                    if (pendingConfirm == key) {
+                                                        pendingConfirm = null
+                                                        revokeUser(user)
+                                                    } else {
+                                                        pendingConfirm = key
+                                                    }
+                                                }
+                                            },
                                             defaultBorderColor = ErrorRed.copy(alpha = 0.4f)
                                         ) { isFocused ->
                                             Box(
                                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Delete,
-                                                    contentDescription = "Revoke user",
-                                                    tint = if (isFocused) ErrorRed else TextSecondary,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
+                                                if (pendingConfirm == "revoke:${user.clientId}") {
+                                                    Text("OK AGAIN TO DELETE", color = ErrorRed, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                                } else {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Delete,
+                                                        contentDescription = "Revoke user",
+                                                        tint = if (isFocused) ErrorRed else TextSecondary,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                }
                                             }
                                         }
                                     }

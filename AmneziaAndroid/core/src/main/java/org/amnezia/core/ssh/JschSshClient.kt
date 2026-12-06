@@ -2,8 +2,11 @@ package org.amnezia.core.ssh
 
 import com.jcraft.jsch.ChannelExec
 import com.jcraft.jsch.JSch
+import com.jcraft.jsch.JSchChangedHostKeyException
 import com.jcraft.jsch.Session
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.util.Properties
@@ -18,13 +21,18 @@ class JschSshClient(
     private val commandTimeoutMs: Int = 30_000
 ) : SshExecutor {
 
-    override suspend fun execute(command: String): SshCommandResult = withContext(Dispatchers.IO) {
+    override suspend fun execute(command: String): SshCommandResult = run(command, commandTimeoutMs.toLong())
+
+    override suspend fun executeLong(command: String, timeoutMs: Long): SshCommandResult = run(command, timeoutMs)
+
+    private suspend fun run(command: String, timeoutMs: Long): SshCommandResult = withContext(Dispatchers.IO) {
         val host = credentials.host.trim()
         require(host.isNotEmpty()) { "SSH host cannot be empty" }
         val user = credentials.username.trim().ifEmpty { "root" }
         val port = credentials.port.takeIf { it in 1..65535 } ?: 22
 
         val jsch = JSch()
+        jsch.hostKeyRepository = SshHostKeyStore.repositoryFor(host, port)
         if (credentials.usePrivateKey && credentials.privateKey.isNotBlank()) {
             val keyBytes = credentials.privateKey.trim().toByteArray(Charsets.UTF_8)
             val passphraseBytes = credentials.password
@@ -41,12 +49,17 @@ class JschSshClient(
                     setPassword(credentials.password)
                 }
                 val config = Properties().apply {
-                    put("StrictHostKeyChecking", "no")
+                    // With the TOFU repository: unknown keys are remembered, changed keys abort.
+                    put("StrictHostKeyChecking", "yes")
                     put("PreferredAuthentications", "publickey,password,keyboard-interactive")
                 }
                 setConfig(config)
                 timeout = connectTimeoutMs
-                connect(connectTimeoutMs)
+                try {
+                    connect(connectTimeoutMs)
+                } catch (e: JSchChangedHostKeyException) {
+                    throw SshHostKeyChangedException(host, port)
+                }
             }
 
             val stdoutStream = ByteArrayOutputStream()
@@ -60,9 +73,10 @@ class JschSshClient(
                 connect(connectTimeoutMs)
             }
 
-            val deadline = System.currentTimeMillis() + commandTimeoutMs
+            val deadline = System.currentTimeMillis() + timeoutMs
             while (!channel.isClosed && System.currentTimeMillis() < deadline) {
-                Thread.sleep(40)
+                ensureActive()
+                delay(40)
             }
 
             SshCommandResult(

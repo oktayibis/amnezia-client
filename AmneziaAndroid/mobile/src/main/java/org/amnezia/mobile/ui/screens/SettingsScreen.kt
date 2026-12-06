@@ -215,7 +215,7 @@ fun SettingsScreen(
                 SettingSwitchRow(
                     icon = Icons.Default.BugReport,
                     title = "Anonymous crash reports",
-                    subtitle = "Sends anonymous crash & error traces via Firebase Crashlytics (no VPN keys, IPs, or traffic)",
+                    subtitle = "Optional. Crash & error traces, app/OS version, device model and a random install ID via Firebase Crashlytics. Never VPN keys, server addresses or traffic.",
                     isChecked = crashReportsEnabled,
                     onCheckedChange = {
                         crashReportsEnabled = it

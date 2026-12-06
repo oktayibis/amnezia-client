@@ -144,6 +144,10 @@ class QrCodeChunkAssemblerTest {
         assertTrue("got $result", result is QrScanResult.Completed)
         assertEquals("198.51.100.25", (result as QrScanResult.Completed).profile.host)
         assertEquals(51820, result.profile.port)
+        // The source is kept (as the equivalent vpn:// URL) and re-parses to the same server.
+        val source = result.profile.rawConfig
+        assertTrue("rawConfig=$source", source != null && source.startsWith("vpn://"))
+        assertEquals("198.51.100.25", AmneziaUrlDecoder.decode(source!!).host)
     }
 
     @Test
@@ -158,5 +162,22 @@ class QrCodeChunkAssemblerTest {
         for (code in series) result = assembler.processScannedCode(code)
         assertTrue("got $result", result is QrScanResult.Completed)
         assertEquals("198.51.100.25", (result as QrScanResult.Completed).profile.host)
+    }
+
+    @Test
+    fun normalizesCommaSeparatedClientAddresses() {
+        val lastConfig = org.json.JSONObject()
+            .put("hostName", "198.51.100.25").put("port", 51820)
+            .put("client_priv_key", sampleProfile.privateKey)
+            .put("server_pub_key", sampleProfile.publicKey)
+            .put("client_ip", "10.8.1.2, fd00::2")
+        val json = org.json.JSONObject()
+            .put("containers", org.json.JSONArray().put(
+                org.json.JSONObject().put("container", "amnezia-awg")
+                    .put("awg", org.json.JSONObject().put("last_config", lastConfig.toString()))
+            ))
+            .put("defaultContainer", "amnezia-awg")
+        val profile = AmneziaUrlDecoder.decode(json.toString())
+        assertEquals("10.8.1.2/32, fd00::2/128", profile.clientIp)
     }
 }

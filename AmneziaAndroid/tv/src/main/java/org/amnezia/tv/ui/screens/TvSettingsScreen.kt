@@ -2,8 +2,10 @@ package org.amnezia.tv.ui.screens
 
 import android.content.Intent
 import android.provider.Settings
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Security
@@ -67,6 +70,7 @@ fun TvSettingsScreen(
     val isSimulated by appState.isSimulatedTunnel.collectAsStateWithLifecycle()
     var selectedDns by remember { mutableStateOf(settings.dnsProvider) }
     var connectOnLaunch by remember { mutableStateOf(settings.connectOnLaunch) }
+    var crashReportsEnabled by remember { mutableStateOf(settings.crashReportsEnabled) }
     val awgCoreVersion = remember(context) { AwgEngineInfo.coreVersion(context) }
     val scrollState = rememberScrollState()
 
@@ -104,10 +108,8 @@ fun TvSettingsScreen(
             ) {
                 Switch(
                     checked = connectOnLaunch,
-                    onCheckedChange = {
-                        connectOnLaunch = it
-                        settings.connectOnLaunch = it
-                    },
+                    // The card handles the click: a clickable Switch would be an extra D-pad stop.
+                    onCheckedChange = null,
                     colors = SwitchDefaults.colors(checkedThumbColor = DarkBackground, checkedTrackColor = CyberGreen)
                 )
             }
@@ -116,6 +118,13 @@ fun TvSettingsScreen(
         TvFocusableCard(
             onClick = {
                 runCatching { context.startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }
+                    .onFailure {
+                        Toast.makeText(
+                            context,
+                            "This TV has no VPN settings screen. Use the system Settings app.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
             },
             modifier = Modifier.padding(vertical = 3.dp)
         ) { isFocused ->
@@ -187,7 +196,7 @@ fun TvSettingsScreen(
                 ) {
                     Switch(
                         checked = isSimulated,
-                        onCheckedChange = { appState.setSimulatedTunnel(it) },
+                        onCheckedChange = null,
                         colors = SwitchDefaults.colors(checkedThumbColor = DarkBackground, checkedTrackColor = CyberGreen)
                     )
                 }
@@ -198,9 +207,34 @@ fun TvSettingsScreen(
 
         SectionLabel("PRIVACY & ABOUT")
 
+        TvFocusableCard(
+            onClick = {
+                crashReportsEnabled = !crashReportsEnabled
+                settings.crashReportsEnabled = crashReportsEnabled
+            },
+            modifier = Modifier.padding(vertical = 3.dp)
+        ) { isFocused ->
+            SettingRow(
+                icon = Icons.Default.BugReport,
+                title = "Send Crash Reports",
+                subtitle = "Optional. Error traces, app/OS version, device model via Firebase Crashlytics. Never keys or traffic.",
+                isFocused = isFocused
+            ) {
+                Switch(
+                    checked = crashReportsEnabled,
+                    onCheckedChange = null,
+                    colors = SwitchDefaults.colors(checkedThumbColor = DarkBackground, checkedTrackColor = CyberGreen)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        // Focusable so the D-pad can scroll down to it: it holds no buttons of its own.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .focusable()
                 .clip(RoundedCornerShape(14.dp))
                 .background(SurfaceCard)
                 .border(1.dp, SurfaceBorder, RoundedCornerShape(14.dp))
@@ -209,7 +243,7 @@ fun TvSettingsScreen(
             Column {
                 AboutRow("Privacy Policy", "Zero traffic logging (configs stay local)")
                 Spacer(modifier = Modifier.height(8.dp))
-                AboutRow("Crash Diagnostics", "Anonymous Firebase Crashlytics (no VPN keys or traffic)")
+                AboutRow("Crash Diagnostics", if (crashReportsEnabled) "On: Firebase Crashlytics (no VPN keys or traffic)" else "Off")
                 Spacer(modifier = Modifier.height(8.dp))
                 AboutRow("Client Version", "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE}) — Android TV")
                 Spacer(modifier = Modifier.height(8.dp))

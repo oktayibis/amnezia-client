@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.amnezia.awg.backend.GoBackend
 import org.amnezia.awg.backend.Tunnel
@@ -53,6 +55,18 @@ class RealTunnelService(
     private var statsJob: Job? = null
     private var activeProfile: ServerProfile? = null
 
+    /**
+     * GoBackend.setState is not thread-safe. Serialise every UP/DOWN so a Disconnect tapped while
+     * a connect is still in flight cannot run its DOWN before the UP and leave the tunnel up.
+     */
+    private val backendLock = Mutex()
+
+    private suspend fun setBackendState(state: Tunnel.State, config: org.amnezia.awg.config.Config?) {
+        backendLock.withLock {
+            withContext(Dispatchers.IO) { backend.setState(tunnel, state, config) }
+        }
+    }
+
     private val disconnectReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context?, intent: Intent?) {
             if (intent?.action == VpnNotificationHelper.ACTION_DISCONNECT_BROADCAST) {
@@ -70,6 +84,14 @@ class RealTunnelService(
         }
     }
 
+    /**
+     * Called when Android starts the VPN service on its own: always-on VPN at boot, or after the
+     * system restarted the service. The app must then bring the tunnel up itself.
+     */
+    fun setAlwaysOnHandler(handler: () -> Unit) {
+        GoBackend.setAlwaysOnCallback { handler() }
+    }
+
     /** Non-null when the user has not yet accepted the system VPN consent dialog. */
     fun prepareIntent(): Intent? = VpnService.prepare(appContext)
 
@@ -78,23 +100,30 @@ class RealTunnelService(
             throw VpnPermissionRequiredException()
         }
 
+        // Switching servers while up: bring the old tunnel down first. Otherwise GoBackend's own
+        // DOWN callback for the old tunnel lands while we are Connecting, flips the state to
+        // Disconnected and leaves the new tunnel running with no way to stop it from the UI.
+        if (_state.value != ConnectionState.Disconnected) stopTunnel()
+
         _state.value = ConnectionState.Connecting
         activeProfile = profile
 
         try {
             val awgConfig = profile.toAwgConfig(options.dnsOverride)
 
-            withContext(Dispatchers.IO) {
-                backend.setState(tunnel, Tunnel.State.UP, awgConfig)
+            setBackendState(Tunnel.State.UP, awgConfig)
+
+            // Cancelled while UP was running: the stop path already ran, so undo the UP here.
+            if (_state.value != ConnectionState.Connecting) {
+                runCatching { setBackendState(Tunnel.State.DOWN, null) }
+                return
             }
 
             // The TUN interface being up says nothing about the server: WireGuard has no connect
             // phase, so only report Connected once the peer has actually completed a handshake.
             if (!awaitHandshake()) {
                 if (_state.value != ConnectionState.Connecting) return // cancelled by the user
-                withContext(Dispatchers.IO) {
-                    runCatching { backend.setState(tunnel, Tunnel.State.DOWN, null) }
-                }
+                runCatching { setBackendState(Tunnel.State.DOWN, null) }
                 activeProfile = null
                 CrashReporter.recordNonFatal(
                     TAG,
@@ -113,6 +142,9 @@ class RealTunnelService(
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start AmneziaWG tunnel", e)
             CrashReporter.recordNonFatal(TAG, e, "Failed to start AmneziaWG tunnel")
+            // A failed UP can leave the previous tunnel restored by GoBackend: make sure nothing runs.
+            runCatching { setBackendState(Tunnel.State.DOWN, null) }
+            activeProfile = null
             _state.value = ConnectionState.Error(e.localizedMessage ?: "Failed to establish VPN tunnel")
             stopStatsPolling()
             notificationHelper.cancel()
@@ -140,9 +172,7 @@ class RealTunnelService(
         stopStatsPolling()
 
         try {
-            withContext(Dispatchers.IO) {
-                backend.setState(tunnel, Tunnel.State.DOWN, null)
-            }
+            setBackendState(Tunnel.State.DOWN, null)
         } catch (e: Exception) {
             Log.w(TAG, "Error while bringing tunnel down", e)
             CrashReporter.recordNonFatal(TAG, e, "Error while bringing tunnel down")

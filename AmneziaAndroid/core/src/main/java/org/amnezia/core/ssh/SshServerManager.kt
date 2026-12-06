@@ -11,7 +11,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.security.SecureRandom
 import java.text.SimpleDateFormat
-import java.util.Base64
+import org.amnezia.core.parsers.Base64Compat
 import java.util.Date
 import java.util.Locale
 
@@ -227,6 +227,10 @@ class SshServerManager(
         )
         val wgConfText = extractSection(readRes.stdout, "---WG_CONF_BEGIN---", "---WG_CONF_END---")
         val clientsTableJson = extractSection(readRes.stdout, "---CLIENTS_BEGIN---", "---CLIENTS_END---").ifEmpty { "[]" }
+        // Never write back a config we failed to read: that would wipe every user on the server.
+        check(readRes.isSuccess && wgConfText.contains("[Interface]")) {
+            "Could not read the server config, nothing was changed. Try again."
+        }
 
         val updatedWgConf = removePeerFromWgConf(wgConfText, targetId)
         val updatedClientsTable = removeClientFromTable(clientsTableJson, targetId)
@@ -322,7 +326,7 @@ class SshServerManager(
             appendLine("echo 'AmneziaWG update complete!'")
         }
 
-        val res = executor.execute(updateScript)
+        val res = executor.executeLong(updateScript, LONG_COMMAND_TIMEOUT_MS)
         val newStatus = runCatching { inspectServer() }.getOrNull()
         val combinedLog = listOf(res.stdout, res.stderr).filter { it.isNotBlank() }.joinToString("\n")
         return ServerMaintenanceOutput(
@@ -364,7 +368,7 @@ class SshServerManager(
             fi
         """.trimIndent()
 
-        val res = executor.execute(script)
+        val res = executor.executeLong(script, LONG_COMMAND_TIMEOUT_MS)
         val newStatus = runCatching { inspectServer() }.getOrNull()
         val combinedLog = listOf(res.stdout, res.stderr).filter { it.isNotBlank() }.joinToString("\n")
         return ServerMaintenanceOutput(
@@ -509,7 +513,7 @@ class SshServerManager(
             fi
         """.trimIndent()
 
-        val res = executor.execute(script)
+        val res = executor.executeLong(script, LONG_COMMAND_TIMEOUT_MS)
         if (!res.isSuccess) {
             throw IllegalStateException("Provisioning error: ${res.stderr.ifEmpty { res.stdout }}")
         }
@@ -523,6 +527,8 @@ class SshServerManager(
     }
 
     companion object {
+        /** apt upgrade, the get.docker.com install and container rebuilds can take several minutes. */
+        private const val LONG_COMMAND_TIMEOUT_MS = 15 * 60 * 1000L
 
         fun generateWireGuardKeyPair(): Pair<String, String> {
             val kp = KeyPair()
@@ -1063,7 +1069,7 @@ class SshServerManager(
 
             val rawJsonString = rootJson.toString(2)
             val compressed = ZlibHelper.compressQt(rawJsonString.toByteArray(Charsets.UTF_8))
-            val base64Url = Base64.getUrlEncoder().withoutPadding().encodeToString(compressed).trim()
+            val base64Url = Base64Compat.encodeUrlNoPadding(compressed).trim()
             val vpnUrl = "vpn://$base64Url"
             profile.rawConfig = vpnUrl
 
@@ -1083,7 +1089,7 @@ class SshServerManager(
         }
 
         private fun encodeBase64SingleLine(bytes: ByteArray): String {
-            return Base64.getEncoder().encodeToString(bytes).replace("\n", "").replace("\r", "")
+            return Base64Compat.encode(bytes).replace("\n", "").replace("\r", "")
         }
     }
 }

@@ -1,6 +1,9 @@
 package org.amnezia.tv
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -38,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,7 +75,8 @@ class TvMainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         appState = (application as AmneziaTvApp).appState
-        handleIntent(intent)
+        // Only on a fresh start: after recreation the same intent would import the server again.
+        if (savedInstanceState == null) handleIntent(intent)
 
         setContent {
             AmneziaTvTheme {
@@ -79,7 +84,8 @@ class TvMainActivity : ComponentActivity() {
 
                 if (!privacyAccepted) {
                     // Google Play VpnService policy: disclose data handling before any VPN use.
-                    TvPrivacyNoticeScreen(onAccept = {
+                    TvPrivacyNoticeScreen(onAccept = { crashReports ->
+                        appState.settings.crashReportsEnabled = crashReports
                         appState.settings.privacyNoticeAccepted = true
                         privacyAccepted = true
                     })
@@ -104,8 +110,10 @@ class TvMainActivity : ComponentActivity() {
             else -> return
         }
         try {
-            appState.importFromText(payload)
-        } catch (_: Exception) {
+            val profile = appState.importFromText(payload)
+            Toast.makeText(this, "Imported ${profile.name}", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Could not import link: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
         }
     }
 }
@@ -118,7 +126,7 @@ private enum class TvTab(val title: String, val icon: ImageVector) {
 
 @Composable
 private fun TvAppScaffold(appState: TvAppState) {
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val pendingVpnPermission by appState.pendingVpnPermission.collectAsStateWithLifecycle()
 
     // System VPN consent dialog (VpnService.prepare) — launched when the state layer asks for it.
@@ -128,8 +136,17 @@ private fun TvAppScaffold(appState: TvAppState) {
         appState.onVpnPermissionResult(result.resultCode == Activity.RESULT_OK)
     }
     LaunchedEffect(pendingVpnPermission) {
-        pendingVpnPermission?.let { vpnPermissionLauncher.launch(it) }
+        pendingVpnPermission?.let {
+            try {
+                vpnPermissionLauncher.launch(it)
+                appState.onVpnPermissionLaunched()
+            } catch (e: ActivityNotFoundException) {
+                appState.onVpnPermissionResult(false)
+            }
+        }
     }
+    // Back returns to the Connect tab before leaving the app.
+    BackHandler(enabled = selectedTab != 0) { selectedTab = 0 }
     LaunchedEffect(Unit) {
         appState.connectOnLaunchIfNeeded()
     }
@@ -145,7 +162,8 @@ private fun TvAppScaffold(appState: TvAppState) {
                 .fillMaxWidth()
                 .background(SurfaceCard.copy(alpha = 0.5f))
                 .border(width = 1.dp, color = SurfaceBorder)
-                .padding(horizontal = 48.dp, vertical = 8.dp),
+                // TV overscan: keep the header inside the ~5% title-safe area.
+                .padding(start = 48.dp, end = 48.dp, top = 20.dp, bottom = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {

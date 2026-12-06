@@ -23,6 +23,13 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -42,7 +49,11 @@ const val TV_PRIVACY_POLICY_URL = "https://github.com/oktayibis/amnezia-client/b
 
 /** First-launch VpnService disclosure for Android TV (fits single 540dp screen, D-pad friendly). */
 @Composable
-fun TvPrivacyNoticeScreen(onAccept: () -> Unit) {
+fun TvPrivacyNoticeScreen(onAccept: (crashReportsEnabled: Boolean) -> Unit) {
+    var sendCrashReports by remember { mutableStateOf(false) }
+    val agreeFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { agreeFocus.requestFocus() } }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -81,7 +92,7 @@ fun TvPrivacyNoticeScreen(onAccept: () -> Unit) {
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Bullet(Icons.Default.VisibilityOff, "Zero data collection", "No analytics, no accounts, no logs of browsing, DNS or device.")
+            Bullet(Icons.Default.VisibilityOff, "No tracking", "No ads, no analytics, no accounts, no logs of browsing or DNS.")
             Bullet(Icons.Default.Lock, "Configs stay on this device", "Server keys stored locally and never uploaded.")
             Bullet(Icons.Default.SwapHoriz, "Traffic goes to your server only", "All traffic is routed only to the VPN server you imported.")
         }
@@ -90,12 +101,31 @@ fun TvPrivacyNoticeScreen(onAccept: () -> Unit) {
         Text(text = "Full policy: $TV_PRIVACY_POLICY_URL", color = TextSecondary.copy(alpha = 0.7f), fontSize = 11.sp)
         Spacer(modifier = Modifier.height(14.dp))
 
-        TvFocusableButton(
-            text = "I Understand & Agree",
-            onClick = onAccept,
-            modifier = Modifier.widthIn(min = 280.dp),
-            isPrimary = true
+        Text(
+            text = "Optional crash reports send error traces, app/OS version, device model and a random install ID " +
+                "to Google Firebase Crashlytics. Never keys, server addresses or traffic. Change it later in Settings.",
+            color = TextSecondary,
+            fontSize = 12.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = 680.dp)
         )
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            TvFocusableButton(
+                text = if (sendCrashReports) "Crash reports: ON" else "Crash reports: OFF",
+                onClick = { sendCrashReports = !sendCrashReports },
+                modifier = Modifier.widthIn(min = 240.dp),
+                isPrimary = false
+            )
+            TvFocusableButton(
+                text = "I Understand & Agree",
+                onClick = { onAccept(sendCrashReports) },
+                modifier = Modifier
+                    .widthIn(min = 280.dp)
+                    .focusRequester(agreeFocus),
+                isPrimary = true
+            )
+        }
     }
 }
 

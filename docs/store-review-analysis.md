@@ -1,5 +1,7 @@
 # AWG Connect — App Store & Mac App Store İnceleme Hazırlık Raporu
 
+> **Not (6 Aralık 2026):** Android/Play bölümleri güncelliğini yitirdi (ayrı `.tv` paketi, "veri toplanmıyor", systemExempted FGS). Güncel Play gereksinimleri ve Console cevapları için [PLAY_STORE.md](PLAY_STORE.md).
+
 **Tarih:** 12 Eylül 2026  
 **Uygulama Adı:** AWG Connect (Eski Kod Adı: Amnezia Client)  
 **Paket Kimliği (Bundle Identifier):** `com.oktayibis.awgconnect`  

@@ -52,6 +52,7 @@ import org.amnezia.tv.ui.theme.SurfaceBorder
 import org.amnezia.tv.ui.theme.SurfaceDark
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -113,9 +114,13 @@ fun TvDashboardScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            // Land on the Connect button so the first OK press on the remote does something.
+            val connectFocus = remember { FocusRequester() }
+            LaunchedEffect(Unit) { runCatching { connectFocus.requestFocus() } }
             TvConnectButton(
                 connectionState = connectionState,
-                onClick = { appState.toggleConnection() }
+                onClick = { appState.toggleConnection() },
+                focusRequester = connectFocus
             )
 
             val errorText = (connectionState as? ConnectionState.Error)?.message ?: errorMessage
@@ -419,7 +424,7 @@ private fun TvMetricsCard(
 @Composable
 private fun TvSubMetricItem(label: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(text = label, color = TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+        Text(text = label, color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Spacer(modifier = Modifier.height(2.dp))
         Text(text = value, color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
     }

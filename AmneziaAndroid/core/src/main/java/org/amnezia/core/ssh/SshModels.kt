@@ -24,6 +24,9 @@ data class SshCommandResult(
 
 fun interface SshExecutor {
     suspend fun execute(command: String): SshCommandResult
+
+    /** For package upgrades, Docker installs and image pulls, which take minutes. */
+    suspend fun executeLong(command: String, timeoutMs: Long): SshCommandResult = execute(command)
 }
 
 data class RemoteServerStatus(

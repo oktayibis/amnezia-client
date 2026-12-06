@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import org.amnezia.core.diagnostics.CrashReporter
 import org.amnezia.core.models.ConnectionState
 import org.amnezia.core.models.ConnectionStats
 import org.amnezia.core.models.ServerProfile
@@ -73,6 +74,17 @@ class TvAppState(
 
     init {
         loadProfiles()
+        realTunnel.setAlwaysOnHandler { connectFromAlwaysOn() }
+    }
+
+    /** Always-on VPN started the service: connect the selected server through the real engine. */
+    private fun connectFromAlwaysOn() {
+        val profile = _selectedProfile.value ?: storage.selectedProfile() ?: return
+        if (realTunnel.state.value.isConnected || realTunnel.state.value.isBusy) return
+        scope.launch {
+            runCatching { realTunnel.startTunnel(profile, currentOptions()) }
+                .onFailure { CrashReporter.recordNonFatal("AlwaysOn", it, "Always-on connect failed") }
+        }
     }
 
     private fun selectTunnel(simulated: Boolean): VpnTunnelService {
@@ -125,9 +137,18 @@ class TvAppState(
     }
 
     fun addProfile(profile: ServerProfile) {
-        storage.addProfile(profile)
-        loadProfiles()
-        selectProfile(profile)
+        // Importing the same config again (QR, link, file) selects the existing server instead of duplicating it.
+        val duplicate = profile.rawConfig?.let { source -> _profiles.value.firstOrNull { it.rawConfig == source } }
+        val target = duplicate ?: profile.also {
+            storage.addProfile(it)
+            loadProfiles()
+        }
+        // Never re-route a live tunnel because of an import (a vpn:// link on any web page can
+        // trigger one): while connected the new server is only added; the user switches to it.
+        val state = connectionState.value
+        if (!state.isConnected && !state.isBusy) {
+            selectProfile(target)
+        }
     }
 
     fun deleteProfile(profile: ServerProfile) {
@@ -168,6 +189,11 @@ class TvAppState(
         }
     }
 
+    /** The consent dialog is showing: clear the request so recreation does not launch it twice. */
+    fun onVpnPermissionLaunched() {
+        _pendingVpnPermission.value = null
+    }
+
     fun onVpnPermissionResult(granted: Boolean) {
         _pendingVpnPermission.value = null
         if (granted) {
@@ -177,7 +203,12 @@ class TvAppState(
         }
     }
 
+    private var launchConnectAttempted = false
+
     fun connectOnLaunchIfNeeded() {
+        // Once per process: not again after the user disconnected and the Activity was recreated.
+        if (launchConnectAttempted) return
+        launchConnectAttempted = true
         if (settings.connectOnLaunch &&
             !connectionState.value.isConnected &&
             !connectionState.value.isBusy &&
@@ -197,13 +228,29 @@ class TvAppState(
         }
         profile.rawConfig = trimmed
         addProfile(profile)
-        return profile
+        return _profiles.value.firstOrNull { it.rawConfig == trimmed } ?: profile
     }
 
     fun importFromUri(uri: Uri): ServerProfile {
-        val content = context.contentResolver.openInputStream(uri)?.use {
-            it.bufferedReader().readText()
+        // Configs are a few KB; a cap keeps a wrong pick (video, archive) from exhausting memory.
+        val maxBytes = 256 * 1024
+        val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+            val buffer = input.readNBytesCompat(maxBytes + 1)
+            require(buffer.size <= maxBytes) { "File is too large to be a VPN configuration" }
+            buffer
         } ?: throw IllegalArgumentException("Could not read file content")
+        val content = String(bytes, Charsets.UTF_8)
         return importFromText(content)
     }
+}
+
+private fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    while (out.size() < limit) {
+        val n = read(buffer, 0, minOf(buffer.size, limit - out.size()))
+        if (n < 0) break
+        out.write(buffer, 0, n)
+    }
+    return out.toByteArray()
 }

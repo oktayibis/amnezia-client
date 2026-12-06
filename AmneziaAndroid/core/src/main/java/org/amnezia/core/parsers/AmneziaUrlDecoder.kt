@@ -1,5 +1,6 @@
 package org.amnezia.core.parsers
 
+import android.annotation.SuppressLint
 import android.util.Base64
 import org.amnezia.core.models.ProtocolType
 import org.amnezia.core.models.ServerProfile
@@ -217,7 +218,12 @@ object AmneziaUrlDecoder {
             ?: rootHost.ifEmpty { "127.0.0.1" }
         var port = getAwgInt("port") ?: getAwgInt("server_port") ?: 51820
 
-        if (hostName.contains(":") && !hostName.contains("[")) {
+        if (hostName.startsWith("[") && hostName.contains("]")) {
+            // "[2001:db8::1]:51820" or "[2001:db8::1]"
+            val closing = hostName.indexOf(']')
+            hostName.substring(closing + 1).removePrefix(":").toIntOrNull()?.let { port = it }
+            hostName = hostName.substring(1, closing)
+        } else if (hostName.contains(":") && !hostName.contains("[")) {
             val parts = hostName.split(":")
             if (parts.size == 2) {
                 hostName = parts[0]
@@ -226,9 +232,18 @@ object AmneziaUrlDecoder {
         }
 
         val rawIp = findString("clientIp", "client_ip", "Address") ?: "10.0.0.2/32"
-        val clientIp = if (!rawIp.contains("/")) {
-            if (rawIp.contains(":")) "$rawIp/128" else "$rawIp/32"
-        } else rawIp
+        // The official client may write several addresses ("10.8.1.2, fd00::2"): add a prefix to each one.
+        val clientIp = rawIp.split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .joinToString(", ") { address ->
+                when {
+                    address.contains("/") -> address
+                    address.contains(":") -> "$address/128"
+                    else -> "$address/32"
+                }
+            }
+            .ifEmpty { "10.0.0.2/32" }
         val psk = findString("pskKey", "psk_key", "preshared_key", "PresharedKey")
         val mtu = getAwgInt("mtu") ?: getAwgInt("MTU") ?: 1280
 
@@ -395,6 +410,8 @@ object AmneziaUrlDecoder {
         return root
     }
 
+    // java.util.Base64 is API 26+: the catch (Throwable) branch is the API 24/25 fallback.
+    @SuppressLint("NewApi")
     private fun decodeBase64URL(input: String): ByteArray? {
         var base64 = input
             .replace("-", "+")
@@ -415,6 +432,8 @@ object AmneziaUrlDecoder {
         }
     }
 
+    // java.util.Base64 is API 26+: the catch (Throwable) branch is the API 24/25 fallback.
+    @SuppressLint("NewApi")
     private fun encodeBase64URL(bytes: ByteArray): String {
         return try {
             java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes).trim()

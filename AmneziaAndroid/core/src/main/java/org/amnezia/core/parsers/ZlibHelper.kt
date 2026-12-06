@@ -7,6 +7,7 @@ import java.util.zip.Deflater
 import java.util.zip.Inflater
 
 object ZlibHelper {
+    private const val MAX_DECOMPRESSED_BYTES = 1 shl 20
 
     /**
      * Decompresses data that may be raw zlib or Qt-compressed (4-byte uncompressed size prefix).
@@ -30,8 +31,14 @@ object ZlibHelper {
             val buffer = ByteArray(1024)
             while (!inflater.finished()) {
                 val count = inflater.inflate(buffer)
-                if (count == 0 && inflater.needsInput()) break
+                // needsDictionary: a crafted stream (FDICT set) would otherwise loop forever.
+                if (count == 0 && (inflater.needsInput() || inflater.needsDictionary())) break
                 outputStream.write(buffer, 0, count)
+                // Configs are a few KB: refuse decompression bombs from untrusted links/QRs.
+                if (outputStream.size() > MAX_DECOMPRESSED_BYTES) {
+                    inflater.end()
+                    return bytes
+                }
             }
             inflater.end()
             outputStream.toByteArray()

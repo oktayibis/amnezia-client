@@ -30,6 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.onFocusChanged
@@ -51,7 +53,8 @@ import org.amnezia.tv.ui.theme.TextSecondary
 fun TvConnectButton(
     connectionState: ConnectionState,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    focusRequester: FocusRequester? = null
 ) {
     var isFocused by remember { mutableStateOf(false) }
 
@@ -102,6 +105,7 @@ fun TvConnectButton(
             modifier = Modifier
                 .size(165.dp)
                 .scale(scale)
+                .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                 .onFocusChanged { isFocused = it.isFocused }
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -174,6 +178,7 @@ fun TvConnectButton(
         Text(
             text = when {
                 isConnected -> "PRESS [SELECT] TO DISCONNECT"
+                connectionState is ConnectionState.Disconnecting -> "DISCONNECTING..."
                 isBusy -> "CONNECTING..."
                 else -> "PRESS [SELECT] TO CONNECT"
             },

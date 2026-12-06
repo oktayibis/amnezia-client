@@ -1,5 +1,6 @@
 package org.amnezia.core.parsers
 
+import android.annotation.SuppressLint
 import org.amnezia.core.models.ServerProfile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -33,8 +34,18 @@ class QrCodeChunkAssembler {
         chunks.clear()
     }
 
+    /**
+     * Decodes one scanned QR code. Every returned profile carries its source config in
+     * [ServerProfile.rawConfig], like text imports, so later schema migrations can re-parse it.
+     */
     @Synchronized
-    fun processScannedCode(rawValue: String?, rawBytes: ByteArray? = null): QrScanResult {
+    fun processScannedCode(rawValue: String?, rawBytes: ByteArray? = null): QrScanResult =
+        when (val result = decode(rawValue, rawBytes)) {
+            is QrScanResult.Single -> result.also { it.profile.rawConfig = it.profile.rawConfig ?: rawValue?.trim() }
+            else -> result
+        }
+
+    private fun decode(rawValue: String?, rawBytes: ByteArray?): QrScanResult {
         val trimmed = rawValue?.trim().orEmpty()
 
         // 1. Direct text formats (vpn://, awgconnect://, wg-quick, raw JSON)
@@ -124,7 +135,10 @@ class QrCodeChunkAssembler {
             }
             reset()
 
-            tryDecodeBinaryPayload(assembled)?.let { return QrScanResult.Completed(it) }
+            tryDecodeBinaryPayload(assembled)?.let { profile ->
+                profile.rawConfig = sourceConfigOf(assembled)
+                return QrScanResult.Completed(profile)
+            }
             return QrScanResult.Invalid("Assembled multi-chunk QR data could not be parsed")
         }
 
@@ -158,6 +172,17 @@ class QrCodeChunkAssembler {
         return null
     }
 
+    /** Assembled text configs are stored as-is; compressed binary as the equivalent vpn:// URL. */
+    private fun sourceConfigOf(assembled: ByteArray): String {
+        val text = runCatching { String(assembled, Charsets.UTF_8).trim() }.getOrNull().orEmpty()
+        if (text.startsWith("vpn://", ignoreCase = true) || text.startsWith("{") ||
+            (text.contains("[Interface]") && text.contains("[Peer]"))
+        ) return text
+        return "vpn://" + Base64Compat.encodeUrlNoPadding(assembled)
+    }
+
+    // java.util.Base64 is API 26+: the catch (Throwable) branch is the API 24/25 fallback.
+    @SuppressLint("NewApi")
     private fun decodeBase64Flexible(input: String): ByteArray? {
         val cleaned = input.replace("\\s+".toRegex(), "")
         val urlStandard = cleaned.replace('-', '+').replace('_', '/')

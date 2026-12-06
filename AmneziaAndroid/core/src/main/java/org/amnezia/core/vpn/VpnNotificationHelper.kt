@@ -60,14 +60,25 @@ class VpnNotificationHelper(private val context: Context) {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            // Server name and address stay off the lock screen; it shows only "VPN connected".
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(
+                NotificationCompat.Builder(context, CHANNEL_ID)
+                    .setSmallIcon(android.R.drawable.ic_lock_lock)
+                    .setContentTitle("${appLabel()} Active")
+                    .setContentText("VPN connected")
+                    .build()
+            )
             .setContentIntent(launchIntent())
             .addAction(0, "Disconnect", disconnectIntent)
             .build()
     }
 
     private fun launchIntent(): PendingIntent? {
-        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
+        // The TV app only has a LEANBACK_LAUNCHER entry, which getLaunchIntentForPackage ignores.
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?: context.packageManager.getLeanbackLaunchIntentForPackage(context.packageName)
+            ?: return null
         return PendingIntent.getActivity(
             context,
             0,
