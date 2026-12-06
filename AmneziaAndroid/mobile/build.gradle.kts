@@ -6,6 +6,13 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Enable Google Services & Crashlytics Gradle plugins automatically when google-services.json
+// is present (local dev or CI secret). Keeps open-source builds green without Firebase credentials.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+}
+
 // Release signing is read from keystore.properties (git-ignored). Without it the
 // release build is produced unsigned so CI/open-source contributors can still build.
 val keystoreProperties = Properties().apply {
@@ -99,4 +106,8 @@ dependencies {
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
 
     implementation("androidx.core:core-ktx:1.16.0")
+
+    // Basic crash & non-fatal error reporting (Crashlytics only — no Analytics / Ad ID)
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
+    implementation("com.google.firebase:firebase-crashlytics")
 }

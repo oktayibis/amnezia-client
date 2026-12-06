@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Description
@@ -56,6 +57,7 @@ import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -72,8 +74,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
+import org.amnezia.core.diagnostics.CrashReporter
 import org.amnezia.mobile.viewmodel.MobileAppState
 import java.util.concurrent.Executors
 
@@ -346,8 +350,101 @@ private fun QrScanTab(
         return
     }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
     var scanError by remember { mutableStateOf<String?>(null) }
     var isScanned by remember { mutableStateOf(false) }
+    var useFrontCamera by remember { mutableStateOf(false) }
+    var canSwitchCamera by remember { mutableStateOf(false) }
+
+    val previewView = remember(context) {
+        PreviewView(context).apply {
+            // ModalBottomSheet renders inside a separate Dialog window; COMPATIBLE (TextureView)
+            // prevents black SurfaceView z-order issues on tablets and respects rounded clipping.
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, useFrontCamera) {
+        val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
+        val executor = Executors.newSingleThreadExecutor()
+        val barcodeScanner = BarcodeScanning.getClient()
+        var boundProvider: ProcessCameraProvider? = null
+
+        cameraProviderFuture.addListener({
+            try {
+                val cameraProvider = cameraProviderFuture.get()
+                boundProvider = cameraProvider
+
+                val hasBack = runCatching { cameraProvider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA) }.getOrDefault(false)
+                val hasFront = runCatching { cameraProvider.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA) }.getOrDefault(false)
+                canSwitchCamera = hasBack && hasFront
+
+                val cameraSelector = when {
+                    useFrontCamera && hasFront -> CameraSelector.DEFAULT_FRONT_CAMERA
+                    !useFrontCamera && hasBack -> CameraSelector.DEFAULT_BACK_CAMERA
+                    hasBack -> CameraSelector.DEFAULT_BACK_CAMERA
+                    hasFront -> CameraSelector.DEFAULT_FRONT_CAMERA
+                    else -> CameraSelector.Builder().build()
+                }
+
+                val preview = Preview.Builder().build().also {
+                    it.surfaceProvider = previewView.surfaceProvider
+                }
+
+                val imageAnalysis = ImageAnalysis.Builder()
+                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                    .build()
+
+                imageAnalysis.setAnalyzer(executor) { imageProxy ->
+                    val mediaImage = imageProxy.image
+                    if (mediaImage != null && !isScanned) {
+                        val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
+                        barcodeScanner.process(image)
+                            .addOnSuccessListener { barcodes ->
+                                for (barcode in barcodes) {
+                                    val rawValue = barcode.rawValue
+                                    if (!rawValue.isNullOrBlank() && !isScanned) {
+                                        isScanned = true
+                                        try {
+                                            appState.importFromText(rawValue)
+                                            onSuccess()
+                                        } catch (e: Exception) {
+                                            scanError = e.localizedMessage
+                                            isScanned = false
+                                        }
+                                        break
+                                    }
+                                }
+                            }
+                            .addOnCompleteListener {
+                                imageProxy.close()
+                            }
+                    } else {
+                        imageProxy.close()
+                    }
+                }
+
+                scanError = null
+                cameraProvider.unbindAll()
+                cameraProvider.bindToLifecycle(
+                    lifecycleOwner,
+                    cameraSelector,
+                    preview,
+                    imageAnalysis
+                )
+            } catch (e: Exception) {
+                CrashReporter.recordNonFatal("QrScanTab", e, "CameraX bindToLifecycle failed")
+                scanError = e.localizedMessage ?: "Unable to start camera"
+            }
+        }, ContextCompat.getMainExecutor(context))
+
+        onDispose {
+            runCatching { boundProvider?.unbindAll() }
+            runCatching { barcodeScanner.close() }
+            executor.shutdown()
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -358,67 +455,7 @@ private fun QrScanTab(
         contentAlignment = Alignment.Center
     ) {
         AndroidView(
-            factory = { ctx ->
-                val previewView = PreviewView(ctx)
-                val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
-                val executor = Executors.newSingleThreadExecutor()
-                val barcodeScanner = BarcodeScanning.getClient()
-
-                cameraProviderFuture.addListener({
-                    val cameraProvider = cameraProviderFuture.get()
-                    val preview = Preview.Builder().build().also {
-                        it.surfaceProvider = previewView.surfaceProvider
-                    }
-
-                    val imageAnalysis = ImageAnalysis.Builder()
-                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                        .build()
-
-                    imageAnalysis.setAnalyzer(executor) { imageProxy ->
-                        val mediaImage = imageProxy.image
-                        if (mediaImage != null && !isScanned) {
-                            val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
-                            barcodeScanner.process(image)
-                                .addOnSuccessListener { barcodes ->
-                                    for (barcode in barcodes) {
-                                        val rawValue = barcode.rawValue
-                                        if (!rawValue.isNullOrBlank() && !isScanned) {
-                                            isScanned = true
-                                            try {
-                                                appState.importFromText(rawValue)
-                                                onSuccess()
-                                            } catch (e: Exception) {
-                                                scanError = e.localizedMessage
-                                                isScanned = false
-                                            }
-                                            break
-                                        }
-                                    }
-                                }
-                                .addOnCompleteListener {
-                                    imageProxy.close()
-                                }
-                        } else {
-                            imageProxy.close()
-                        }
-                    }
-
-                    val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
-                    try {
-                        cameraProvider.unbindAll()
-                        cameraProvider.bindToLifecycle(
-                            ctx as androidx.lifecycle.LifecycleOwner,
-                            cameraSelector,
-                            preview,
-                            imageAnalysis
-                        )
-                    } catch (e: Exception) {
-                        scanError = e.localizedMessage
-                    }
-                }, ContextCompat.getMainExecutor(ctx))
-
-                previewView
-            },
+            factory = { previewView },
             modifier = Modifier.fillMaxSize()
         )
 
@@ -428,6 +465,25 @@ private fun QrScanTab(
                 .size(200.dp)
                 .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp))
         )
+
+        if (canSwitchCamera) {
+            IconButton(
+                onClick = { useFrontCamera = !useFrontCamera },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(10.dp)
+                    .background(
+                        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.8f),
+                        CircleShape
+                    )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Cameraswitch,
+                    contentDescription = "Switch camera",
+                    tint = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
     }
 
     if (scanError != null) {

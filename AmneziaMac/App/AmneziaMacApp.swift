@@ -9,6 +9,10 @@ struct AmneziaMacApp: App {
     @AppStorage("amnezia_mac_connect_on_launch") private var isConnectOnLaunch: Bool = false
     @AppStorage("awg_privacy_notice_accepted") private var isPrivacyNoticeAccepted: Bool = false
 
+    init() {
+        CrashReporter.configure()
+    }
+
     var body: some Scene {
         // Main Application Window
         WindowGroup(id: "main") {

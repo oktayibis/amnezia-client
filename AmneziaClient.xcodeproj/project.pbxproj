@@ -14,6 +14,7 @@
 		0A9E2EFF01AF8EC3FD366047 /* AmneziaCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 02045E1AC133101530CDF8C1 /* AmneziaCore.framework */; };
 		13F6E9ABE03B0F79CEFB6C03 /* SshServerModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 644D2932FBD2179DCC5F9CF5 /* SshServerModels.swift */; };
 		16F14A978BC7BA5972CB31AA /* ZlibHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 035AE0E70FF1A2FA1E2A344F /* ZlibHelper.swift */; };
+		177888B01A2FE0461AAF68C4 /* CrashReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E10526C446481010E09FF0E /* CrashReporter.swift */; };
 		17B8289A29A27E4198D34BFD /* Vision.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CFEACDCA6511CD49B00C8D83 /* Vision.framework */; };
 		18B1D900444BBE8B71C8BF60 /* QrPhotoPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C2E4CD7EA61B9CC6DC2353B /* QrPhotoPickerView.swift */; };
 		1F2FDBE31F6475030EF54524 /* ConnectionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = E13C68D263CE05AFA54C8FA7 /* ConnectionState.swift */; };
@@ -51,6 +52,7 @@
 		6309A097C24DA0A55974A31C /* PacketTunnelProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B7652E1123C130159191656 /* PacketTunnelProvider.swift */; };
 		64B8E35EEF71E549B59BF085 /* NetworkExtension.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 00F47ABB0F1912DA5B27E903 /* NetworkExtension.framework */; };
 		6989ED6AF41FD6CAC0B4D52C /* DnsProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E40D833721188EB9F9E7CBA /* DnsProvider.swift */; };
+		6E0FC2E373385BE18C2A6744 /* CrashReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0F74F5822C2C095EAEF18F8 /* CrashReporter.swift */; };
 		6E6306189093CA8C6D2BE45C /* MacSshServerManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BF5A192921352A987466163 /* MacSshServerManagerView.swift */; };
 		6EA9051C6412FA4C236DDCA0 /* NetworkExtensionTunnelService.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEC17D30CB6877D7CFCED4ED /* NetworkExtensionTunnelService.swift */; };
 		7072C320EF9E9B22A2812385 /* PacketTunnelProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B7652E1123C130159191656 /* PacketTunnelProvider.swift */; };
@@ -72,6 +74,7 @@
 		89B395257A37F6E63C11B2E0 /* MacMenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3C2EF15DDC6AB646C261A4 /* MacMenuBarView.swift */; };
 		8C8D9C53B5BF2C860BF6B665 /* AmneziaCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 02045E1AC133101530CDF8C1 /* AmneziaCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		8EFE43A2A7AEA81B08D76225 /* NetworkExtension.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 00F47ABB0F1912DA5B27E903 /* NetworkExtension.framework */; };
+		8F0BA60F516ED4F800273AC1 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 9A2E5E4143B8B0918524A7FB /* FirebaseCrashlytics */; };
 		906F447CCC26A086C1BCBE1E /* AmneziaTunnelMac.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 65E96FA2ECF36A75CE7E343D /* AmneziaTunnelMac.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		90935D225A6583C41FE530CF /* WgQuickConfigParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39FE61C886F11C0DBCA840BA /* WgQuickConfigParserTests.swift */; };
 		93D31BB38145A179DAB42A98 /* QrCodeChunkAssembler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89456F2EC51D8A783D6BAAAB /* QrCodeChunkAssembler.swift */; };
@@ -89,6 +92,7 @@
 		C0B6B5264C1EBEB41240552A /* UapiStatisticsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AE28674B264BD85DE7CEC8F /* UapiStatisticsTests.swift */; };
 		C233CBC67ABE476A14146187 /* NetworkDiagnosticsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FD08136DCE14668DD3122EF /* NetworkDiagnosticsService.swift */; };
 		C2EF8BBAAF9F8D024650BF9F /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05315DAAB29D3F5A666B6D67 /* AppState.swift */; };
+		C47FCD2AB6B3AF525A1742C5 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = B01ACFD5D06B64B1448B78A5 /* FirebaseCrashlytics */; };
 		C8586A5DD160ECDF0F2C4595 /* NativeSshSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE003F6B440C8E7FB9D9A9CC /* NativeSshSession.swift */; };
 		CA07658DFF730AAF84B2C88A /* MacServerListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1BCBBD2E2736BD064D72EF2 /* MacServerListView.swift */; };
 		CAFB900262CB136CDC3FADD8 /* QrCodeChunkAssembler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89456F2EC51D8A783D6BAAAB /* QrCodeChunkAssembler.swift */; };
@@ -287,6 +291,7 @@
 		7AE28674B264BD85DE7CEC8F /* UapiStatisticsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UapiStatisticsTests.swift; sourceTree = "<group>"; };
 		7B7652E1123C130159191656 /* PacketTunnelProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketTunnelProvider.swift; sourceTree = "<group>"; };
 		7D439E7AA879F1F7C3578F20 /* AmneziaCoreMac.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = AmneziaCoreMac.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		7E10526C446481010E09FF0E /* CrashReporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReporter.swift; sourceTree = "<group>"; };
 		7E3A7A67E7E8A39EFA88E39B /* UniformTypeIdentifiers.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UniformTypeIdentifiers.framework; path = System/Library/Frameworks/UniformTypeIdentifiers.framework; sourceTree = SDKROOT; };
 		883847ED651D0E0117E1EBF0 /* ServerListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerListView.swift; sourceTree = "<group>"; };
 		89456F2EC51D8A783D6BAAAB /* QrCodeChunkAssembler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QrCodeChunkAssembler.swift; sourceTree = "<group>"; };
@@ -320,6 +325,7 @@
 		EDBDEDF082475B633A1491B5 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		EE003F6B440C8E7FB9D9A9CC /* NativeSshSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeSshSession.swift; sourceTree = "<group>"; };
 		EEC17D30CB6877D7CFCED4ED /* NetworkExtensionTunnelService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkExtensionTunnelService.swift; sourceTree = "<group>"; };
+		F0F74F5822C2C095EAEF18F8 /* CrashReporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReporter.swift; sourceTree = "<group>"; };
 		F221E1DBFFA9249E221B7910 /* SshServerManagementView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SshServerManagementView.swift; sourceTree = "<group>"; };
 		F4788B7B1DFC7CB61ACE9210 /* AmneziaServerManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmneziaServerManager.swift; sourceTree = "<group>"; };
 		F5E69B49F3E6CC74BE96EA74 /* LatencyProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LatencyProbe.swift; sourceTree = "<group>"; };
@@ -337,6 +343,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				0A9E2EFF01AF8EC3FD366047 /* AmneziaCore.framework in Frameworks */,
+				8F0BA60F516ED4F800273AC1 /* FirebaseCrashlytics in Frameworks */,
 				7CD9C49623CDB34ACE219B48 /* AVFoundation.framework in Frameworks */,
 				17B8289A29A27E4198D34BFD /* Vision.framework in Frameworks */,
 				872CF6C5982A78A0653A38A6 /* PhotosUI.framework in Frameworks */,
@@ -368,6 +375,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				5238A23FCB0DAFD1E6A23C71 /* AmneziaCoreMac.framework in Frameworks */,
+				C47FCD2AB6B3AF525A1742C5 /* FirebaseCrashlytics in Frameworks */,
 				48D38DC3ADBABD35D7E75FAE /* Network.framework in Frameworks */,
 				64B8E35EEF71E549B59BF085 /* NetworkExtension.framework in Frameworks */,
 				21C8A792F4F05536B8D89D07 /* AppKit.framework in Frameworks */,
@@ -411,6 +419,7 @@
 			children = (
 				580D8080B1F754511E54D95A /* AmneziaApp.swift */,
 				05315DAAB29D3F5A666B6D67 /* AppState.swift */,
+				F0F74F5822C2C095EAEF18F8 /* CrashReporter.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -710,6 +719,7 @@
 			isa = PBXGroup;
 			children = (
 				ED23234609D48DC4F358A197 /* AmneziaMacApp.swift */,
+				7E10526C446481010E09FF0E /* CrashReporter.swift */,
 				C7F46521244C725CF451B70B /* MacAppState.swift */,
 			);
 			path = App;
@@ -802,6 +812,7 @@
 				6B795DA794412243C692F014 /* Frameworks */,
 				0F9278B18902CF21D4FEB17C /* Embed Foundation Extensions */,
 				FD710AF5E73E0FE021E724C1 /* Embed Frameworks */,
+				5778896F7207DA4619BD35E8 /* Upload Crashlytics dSYMs */,
 			);
 			buildRules = (
 			);
@@ -811,6 +822,7 @@
 			);
 			name = AmneziaMac;
 			packageProductDependencies = (
+				B01ACFD5D06B64B1448B78A5 /* FirebaseCrashlytics */,
 			);
 			productName = AmneziaMac;
 			productReference = 15B137068ACE618140FE70FF /* AmneziaMac.app */;
@@ -847,6 +859,7 @@
 				121F62FC0CAF4F84DF7E82BC /* Frameworks */,
 				E791D74E0D08BA33662A55EB /* Embed Foundation Extensions */,
 				4F2E5D31AC05BB0902961E7F /* Embed Frameworks */,
+				1C30CE0090367F66AE01D48B /* Upload Crashlytics dSYMs */,
 			);
 			buildRules = (
 			);
@@ -856,6 +869,7 @@
 			);
 			name = AmneziaApp;
 			packageProductDependencies = (
+				9A2E5E4143B8B0918524A7FB /* FirebaseCrashlytics */,
 			);
 			productName = AmneziaApp;
 			productReference = 022C8AD014BF68477209F17F /* AmneziaApp.app */;
@@ -958,6 +972,7 @@
 			mainGroup = B8F858475C57154C08247740;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				F73730BE3580D3F1498CD09E /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 				3FBCD5813BCA0826315732FB /* XCLocalSwiftPackageReference "Vendor/WireGuardKit" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -1015,6 +1030,55 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		1C30CE0090367F66AE01D48B /* Upload Crashlytics dSYMs */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${PRODUCT_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist",
+				"$(BUILT_PRODUCTS_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Upload Crashlytics dSYMs";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "PLIST=\"${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/GoogleService-Info.plist\"\nRUN_SCRIPT=\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\nif [ -f \"$PLIST\" ] && [ -x \"$RUN_SCRIPT\" ]; then\n  \"$RUN_SCRIPT\"\nfi\n";
+		};
+		5778896F7207DA4619BD35E8 /* Upload Crashlytics dSYMs */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${PRODUCT_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist",
+				"$(BUILT_PRODUCTS_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Upload Crashlytics dSYMs";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "PLIST=\"${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/GoogleService-Info.plist\"\nRUN_SCRIPT=\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\nif [ -f \"$PLIST\" ] && [ -x \"$RUN_SCRIPT\" ]; then\n  \"$RUN_SCRIPT\"\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		31400A8586EA7965A42B4C41 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -1025,6 +1089,7 @@
 				C2EF8BBAAF9F8D024650BF9F /* AppState.swift in Sources */,
 				2885C501B8531427975F7CBC /* ConnectButton.swift in Sources */,
 				2DD4E500A8134D726746787A /* ConnectionStatusCard.swift in Sources */,
+				6E0FC2E373385BE18C2A6744 /* CrashReporter.swift in Sources */,
 				EB173CC19870E0968CB2FDDE /* DashboardView.swift in Sources */,
 				80F9462D9F7A14F37B067640 /* DnsSettingsView.swift in Sources */,
 				7E5F861DC8299F6746589E0A /* GlassCard.swift in Sources */,
@@ -1065,6 +1130,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				CB02134468DA7BB83766DED1 /* AmneziaMacApp.swift in Sources */,
+				177888B01A2FE0461AAF68C4 /* CrashReporter.swift in Sources */,
 				CF047F0DEF4336A55E6981D8 /* MacAppState.swift in Sources */,
 				CBF57CBA8FFC6DF683B8B87E /* MacDashboardView.swift in Sources */,
 				42B3B6339225309BE40022B1 /* MacGlassCard.swift in Sources */,
@@ -1237,6 +1303,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = AmneziaApp/AmneziaApp.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AmneziaApp/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1514,6 +1581,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = AmneziaMac/AmneziaMac.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AmneziaMac/Info.plist;
@@ -1624,6 +1692,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = AmneziaApp/AmneziaApp.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AmneziaApp/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1643,6 +1712,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = AmneziaMac/AmneziaMac.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AmneziaMac/Info.plist;
@@ -1779,6 +1849,17 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		F73730BE3580D3F1498CD09E /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 11.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		174A8C9B9FB0E528D8550ADC /* WireGuardKit */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -1787,6 +1868,16 @@
 		3D61AE96D9CB52C6D03935A4 /* WireGuardKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = WireGuardKit;
+		};
+		9A2E5E4143B8B0918524A7FB /* FirebaseCrashlytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F73730BE3580D3F1498CD09E /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCrashlytics;
+		};
+		B01ACFD5D06B64B1448B78A5 /* FirebaseCrashlytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F73730BE3580D3F1498CD09E /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCrashlytics;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

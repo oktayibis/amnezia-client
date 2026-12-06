@@ -40,3 +40,7 @@ fastlane/test_output
 Vendor/WireGuardKit/Sources/WireGuardKitGo/out/
 Vendor/WireGuardKit/Sources/WireGuardKitGo/.tmp/
 Vendor/WireGuardKit/.swiftpm/
+
+# Firebase config files (provided locally or via CI secrets)
+google-services.json
+GoogleService-Info.plist

@@ -1,18 +1,19 @@
 # Privacy Policy for AWG Connect
 
 **Effective Date:** September 12, 2026  
-**Last Updated:** December 5, 2026
+**Last Updated:** December 6, 2026
 
 **AWG Connect** ("the Application") is an independent, open-source, client-only application developed by Oktay Ibis. This Privacy Policy describes how information is handled when using the Application on **Android, Android TV, iOS, and macOS**.
 
 ---
 
-### 1. No Data Collection
-AWG Connect does **not** collect, store, transmit, log, track, monetize, or share any personal information, browsing history, DNS queries, traffic content, usage metrics, diagnostic telemetry, or device identifiers.
+### 1. Minimal Anonymous Crash Diagnostics (No Personal Data or Traffic Logging)
+AWG Connect does **not** collect, store, transmit, log, track, monetize, or share any personal information, browsing history, DNS queries, traffic content, IP addresses, VPN server configurations, or advertising identifiers.
 
 - **No User Accounts:** You do not need to register, provide an email address, or create an account to use the Application.
-- **No Analytics, Ads, or Trackers:** There are no third-party analytics frameworks, advertising SDKs, crash-reporting trackers, or telemetry services embedded in the Application.
-- **Zero Logging:** The developer operates no VPN or backend servers and has no access to your IP address, browsing activity, connection timestamps, or transferred data volume.
+- **No Analytics, Ads, or Trackers:** There are no third-party behavioral analytics frameworks, advertising SDKs, or cross-app tracking libraries embedded in the Application.
+- **Zero Traffic Logging:** The developer operates no VPN or backend servers and has no access to your IP address, browsing activity, connection timestamps, or transferred data volume.
+- **Basic Crash Reporting (Firebase Crashlytics):** To diagnose app crashes and non-fatal technical errors (such as UI or camera initialization failures), the Application may send minimal, anonymous crash reports via **Google Firebase Crashlytics**. These reports contain only technical crash stack traces, app version, OS version, and device model—never your VPN keys, server endpoints, SSH credentials, or network traffic. Crash data is encrypted in transit and used solely to fix bugs and improve stability.
 
 ---
 
