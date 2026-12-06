@@ -266,9 +266,14 @@ jobs:
           fi
 
   play-store:
-    name: Upload to Google Play (Internal)
+    name: Upload to Google Play
     needs: [android]
     runs-on: ubuntu-latest
+    env:
+      # Repository variable PLAY_TRACK picks the testing track: "internal" (default), "alpha"
+      # (closed testing: new personal accounts need 12 testers for 14 days on a closed track
+      # before production access) or "beta" (open testing). TV uses the matching "tv:" track.
+      PLAY_TRACK: ${{ vars.PLAY_TRACK || 'internal' }}
     steps:
       - name: Check Play Store credentials
         id: creds
@@ -293,7 +298,7 @@ jobs:
         id: ver
         run: echo "name=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
-      - name: Upload Phone/Tablet AAB to Internal track (completed)
+      - name: Upload Phone/Tablet AAB (completed)
         if: steps.creds.outputs.enabled == 'true'
         id: upload_mobile
         continue-on-error: true
@@ -303,7 +308,7 @@ jobs:
           packageName: com.oktayibis.awgconnect
           releaseFiles: dist-extra/AWGConnect-${{ steps.ver.outputs.name }}-android.aab
           mappingFile: dist-extra/mapping-android-${{ steps.ver.outputs.name }}.txt
-          track: internal
+          track: ${{ env.PLAY_TRACK }}
           status: completed
 
       - name: Fallback — Upload Phone/Tablet AAB as draft (if app is still in Draft state)
@@ -314,11 +319,12 @@ jobs:
           packageName: com.oktayibis.awgconnect
           releaseFiles: dist-extra/AWGConnect-${{ steps.ver.outputs.name }}-android.aab
           mappingFile: dist-extra/mapping-android-${{ steps.ver.outputs.name }}.txt
-          track: internal
+          track: ${{ env.PLAY_TRACK }}
           status: draft
 
-      - name: Upload Android TV AAB to TV Internal track
+      - name: Upload Android TV AAB (completed)
         if: steps.creds.outputs.enabled == 'true'
+        id: upload_tv
         continue-on-error: true
         uses: r0adkll/upload-google-play@v1
         with:
@@ -326,5 +332,22 @@ jobs:
           packageName: com.oktayibis.awgconnect
           releaseFiles: dist-extra/AWGConnect-${{ steps.ver.outputs.name }}-androidtv.aab
           mappingFile: dist-extra/mapping-androidtv-${{ steps.ver.outputs.name }}.txt
-          track: tv:internal
+          track: tv:${{ env.PLAY_TRACK }}
           status: completed
+
+      - name: Fallback — Upload Android TV AAB as draft
+        if: steps.creds.outputs.enabled == 'true' && steps.upload_tv.outcome == 'failure'
+        id: upload_tv_draft
+        continue-on-error: true
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.oktayibis.awgconnect
+          releaseFiles: dist-extra/AWGConnect-${{ steps.ver.outputs.name }}-androidtv.aab
+          mappingFile: dist-extra/mapping-androidtv-${{ steps.ver.outputs.name }}.txt
+          track: tv:${{ env.PLAY_TRACK }}
+          status: draft
+
+      - name: Warn when the TV upload failed
+        if: steps.creds.outputs.enabled == 'true' && steps.upload_tv.outcome == 'failure' && steps.upload_tv_draft.outcome == 'failure'
+        run: echo "::warning::Android TV AAB was not uploaded. Opt in to the Android TV form factor in Play Console (Advanced settings → Form factors), then upload it from the android-store-bundles artifact."

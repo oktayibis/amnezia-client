@@ -2,6 +2,9 @@
 
 package org.amnezia.mobile.ui.screens
 
+import androidx.compose.material3.AlertDialog
+import org.amnezia.core.ssh.SshHostKeyChangedException
+import org.amnezia.core.ssh.SshHostKeyStore
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -111,6 +114,8 @@ fun ServerManagementSheet(
     var isBusy by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var hostKeyChanged by remember { mutableStateOf(false) }
+    var userToRevoke by remember { mutableStateOf<RemoteVpnUser?>(null) }
 
     var serverStatus by remember { mutableStateOf<RemoteServerStatus?>(null) }
     var users by remember { mutableStateOf<List<RemoteVpnUser>>(emptyList()) }
@@ -147,6 +152,7 @@ fun ServerManagementSheet(
         }
         isBusy = true
         errorMessage = null
+        hostKeyChanged = false
         statusMessage = "Connecting to ${host.trim()} over SSH..."
         scope.launch {
             try {
@@ -160,6 +166,7 @@ fun ServerManagementSheet(
                 }
                 statusMessage = null
             } catch (e: Exception) {
+                hostKeyChanged = e is SshHostKeyChangedException
                 errorMessage = e.localizedMessage ?: "SSH connection failed"
                 statusMessage = null
             } finally {
@@ -522,17 +529,43 @@ fun ServerManagementSheet(
                 )
             }
 
+            userToRevoke?.let { user ->
+                AlertDialog(
+                    onDismissRequest = { userToRevoke = null },
+                    title = { Text("Remove ${user.clientName}?") },
+                    text = { Text("This user's devices lose VPN access immediately. This cannot be undone.") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            userToRevoke = null
+                            handleRevokeUser(user)
+                        }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { userToRevoke = null }) { Text("Cancel") }
+                    }
+                )
+            }
+
             if (errorMessage != null) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.errorContainer
                 ) {
-                    Text(
-                        text = errorMessage ?: "",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier.padding(12.dp)
-                    )
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            text = errorMessage ?: "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                        if (hostKeyChanged) {
+                            TextButton(onClick = {
+                                SshHostKeyStore.forget(host.trim(), portText.trim().toIntOrNull() ?: 22)
+                                connectAndLoad()
+                            }) {
+                                Text("I reinstalled this server: trust the new key")
+                            }
+                        }
+                    }
                 }
             }
 
@@ -823,7 +856,13 @@ fun ServerManagementSheet(
                                     OutlinedButton(
                                         onClick = {
                                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                            clipboard?.setPrimaryClip(ClipData.newPlainText("Amnezia VPN URL", created.vpnUrl))
+                                            // The link holds the private key: mark it sensitive so Android 13+ hides the preview.
+                                            val clip = ClipData.newPlainText("VPN config", created.vpnUrl).apply {
+                                                description.extras = android.os.PersistableBundle().apply {
+                                                    putBoolean("android.content.extra.IS_SENSITIVE", true)
+                                                }
+                                            }
+                                            clipboard?.setPrimaryClip(clip)
                                             statusMessage = "Copied vpn:// link to clipboard"
                                         }
                                     ) {
@@ -942,7 +981,7 @@ fun ServerManagementSheet(
                                     }
 
                                     IconButton(
-                                        onClick = { handleRevokeUser(user) },
+                                        onClick = { userToRevoke = user },
                                         enabled = !isBusy
                                     ) {
                                         Icon(

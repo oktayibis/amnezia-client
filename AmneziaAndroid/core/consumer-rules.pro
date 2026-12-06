@@ -12,3 +12,13 @@
 -keepclasseswithmembernames class * {
     native <methods>;
 }
+
+# JSch loads its ciphers, KEX and auth classes by name (Class.forName on config strings) and
+# ships no R8 rules: without this the SSH server manager fails in release builds.
+-keep class com.jcraft.jsch.** { *; }
+-dontwarn com.jcraft.jsch.**
+-dontwarn org.bouncycastle.**
+-dontwarn com.sun.jna.**
+-dontwarn org.newsclub.**
+-dontwarn org.slf4j.**
+-dontwarn org.apache.logging.log4j.**

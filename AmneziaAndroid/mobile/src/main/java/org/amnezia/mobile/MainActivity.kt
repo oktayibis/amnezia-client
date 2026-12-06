@@ -3,6 +3,8 @@ package org.amnezia.mobile
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.widget.Toast
+import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -28,6 +30,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
@@ -52,7 +55,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         appState = (application as AmneziaMobileApp).appState
-        handleIntent(intent)
+        // Only on a fresh start: after recreation the same intent would import the server again.
+        if (savedInstanceState == null) handleIntent(intent)
 
         setContent {
             AmneziaTheme {
@@ -60,7 +64,8 @@ class MainActivity : ComponentActivity() {
 
                 if (!privacyAccepted) {
                     // Google Play VpnService policy: disclose data handling before any VPN use.
-                    PrivacyNoticeScreen(onAccept = {
+                    PrivacyNoticeScreen(onAccept = { crashReports ->
+                        appState.settings.crashReportsEnabled = crashReports
                         appState.settings.privacyNoticeAccepted = true
                         privacyAccepted = true
                     })
@@ -85,15 +90,19 @@ class MainActivity : ComponentActivity() {
             else -> return
         }
         try {
-            appState.importFromText(payload)
-        } catch (_: Exception) {
+            val profile = appState.importFromText(payload)
+            Toast.makeText(this, "Imported ${profile.name}", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Could not import link: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
         }
     }
 }
 
 @Composable
 private fun MainAppScaffold(appState: MobileAppState) {
-    var selectedTab by remember { mutableIntStateOf(0) }
+    // rememberSaveable: rotation recreates the Activity; these must not reset or re-run.
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var startupChecksDone by rememberSaveable { mutableStateOf(false) }
     val isAddServerPresented by appState.isAddServerPresented.collectAsStateWithLifecycle()
     val pendingVpnPermission by appState.pendingVpnPermission.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -108,6 +117,7 @@ private fun MainAppScaffold(appState: MobileAppState) {
     }
 
     LaunchedEffect(Unit) {
+        if (startupChecksDone) return@LaunchedEffect
         updateController.checkForUpdate(
             activity = activity,
             autoPrompt = true,
@@ -135,7 +145,14 @@ private fun MainAppScaffold(appState: MobileAppState) {
         appState.onVpnPermissionResult(result.resultCode == Activity.RESULT_OK)
     }
     LaunchedEffect(pendingVpnPermission) {
-        pendingVpnPermission?.let { vpnPermissionLauncher.launch(it) }
+        pendingVpnPermission?.let {
+            try {
+                vpnPermissionLauncher.launch(it)
+                appState.onVpnPermissionLaunched()
+            } catch (e: ActivityNotFoundException) {
+                appState.onVpnPermissionResult(false)
+            }
+        }
     }
 
     // Android 13+: the foreground-service notification needs runtime permission.
@@ -143,6 +160,8 @@ private fun MainAppScaffold(appState: MobileAppState) {
         contract = ActivityResultContracts.RequestPermission()
     ) { }
     LaunchedEffect(Unit) {
+        if (startupChecksDone) return@LaunchedEffect
+        startupChecksDone = true
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {

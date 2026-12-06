@@ -10,6 +10,7 @@ object WgQuickConfigParser {
         val peerAttrs = mutableMapOf<String, String>()
 
         var currentSection = ""
+        var peerSeen = false
 
         text.lines().forEach { line ->
             var trimmed = line.trim()
@@ -25,7 +26,10 @@ object WgQuickConfigParser {
                 currentSection = "interface"
                 return@forEach
             } else if (lower == "[peer]") {
-                currentSection = "peer"
+                // A client profile has one server. Extra peers are ignored rather than merged
+                // into "key1,key2" values that fail later with a confusing error.
+                currentSection = if (peerSeen) "extra-peer" else "peer"
+                peerSeen = true
                 return@forEach
             }
 
@@ -98,7 +102,8 @@ object WgQuickConfigParser {
             protocolType = protocolType,
             host = host,
             port = port,
-            clientIp = addresses.firstOrNull() ?: "10.0.0.2/32",
+            // All addresses: dropping the IPv6 one would blackhole IPv6 routed by AllowedIPs ::/0.
+            clientIp = addresses.joinToString(", ").ifEmpty { "10.0.0.2/32" },
             dnsServers = dnsList,
             publicKey = publicKey,
             privateKey = privateKey,
@@ -179,7 +184,7 @@ object WgQuickConfigParser {
         sb.appendLine("[Peer]")
         sb.appendLine("PublicKey = ${profile.publicKey}")
         profile.presharedKey?.let { sb.appendLine("PresharedKey = $it") }
-        sb.appendLine("Endpoint = ${profile.host}:${profile.port}")
+        sb.appendLine("Endpoint = ${profile.endpointHostPort}")
         sb.appendLine("AllowedIPs = ${profile.allowedIps.joinToString(", ")}")
         sb.appendLine("PersistentKeepalive = ${profile.persistentKeepaliveValue}")
         return sb.toString()

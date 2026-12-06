@@ -77,7 +77,7 @@ object AwgConfigMapper {
         }
 
         if (profile.host.isNotEmpty()) {
-            peerBuilder.parseEndpoint("${profile.host}:${profile.port}")
+            peerBuilder.parseEndpoint(profile.endpointHostPort)
         }
 
         val allowedIps = if (profile.allowedIps.isNotEmpty()) {

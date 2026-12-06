@@ -29,8 +29,9 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_PRIVACY_ACCEPTED, false)
         set(value) = prefs.edit().putBoolean(KEY_PRIVACY_ACCEPTED, value).apply()
 
+    /** Opt-in: off until the user enables it on the privacy notice or in Settings. */
     var crashReportsEnabled: Boolean
-        get() = prefs.getBoolean(KEY_CRASH_REPORTS, true)
+        get() = prefs.getBoolean(KEY_CRASH_REPORTS, false)
         set(value) {
             prefs.edit().putBoolean(KEY_CRASH_REPORTS, value).apply()
             CrashReporter.setCollectionEnabled(value)

@@ -4,6 +4,7 @@ import android.app.Application
 import com.google.firebase.FirebaseApp
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import org.amnezia.core.diagnostics.CrashReporter
+import org.amnezia.core.ssh.SshHostKeyStore
 import org.amnezia.tv.viewmodel.TvAppState
 
 class AmneziaTvApp : Application() {
@@ -14,6 +15,7 @@ class AmneziaTvApp : Application() {
         super.onCreate()
         instance = this
         configureCrashlytics()
+        SshHostKeyStore.init(this)
         appState = TvAppState(this)
     }
 
@@ -25,7 +27,7 @@ class AmneziaTvApp : Application() {
         if (!firebaseInitialized) return
 
         val prefs = getSharedPreferences("awg_settings", MODE_PRIVATE)
-        val userOptIn = prefs.getBoolean("crash_reports_enabled", true)
+        val userOptIn = prefs.getBoolean("crash_reports_enabled", false)
 
         runCatching {
             val crashlytics = FirebaseCrashlytics.getInstance()

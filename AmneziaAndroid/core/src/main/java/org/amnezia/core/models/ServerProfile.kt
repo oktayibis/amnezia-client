@@ -46,7 +46,14 @@ data class ServerProfile(
     var rawConfig: String? = null
 ) {
     val endpointString: String
-        get() = if (host.isNotEmpty()) "$host:$port" else "Not configured"
+        get() = if (host.isNotEmpty()) endpointHostPort else "Not configured"
+
+    /** "host:port", with an IPv6 literal bracketed ("[2001:db8::1]:51820") as WireGuard expects. */
+    val endpointHostPort: String
+        get() {
+            val h = host.trim()
+            return if (h.contains(':') && !h.startsWith("[")) "[$h]:$port" else "$h:$port"
+        }
 
     val protocol: ProtocolType
         get() = protocolType

@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -110,6 +111,8 @@ fun DashboardScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 CenterAlignedTopAppBar(
+                    // The app Scaffold already pads for the status bar.
+                    windowInsets = WindowInsets(0, 0, 0, 0),
                     title = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import org.amnezia.core.diagnostics.CrashReporter
 import org.amnezia.core.models.ServerProfile
 import org.amnezia.core.parsers.AmneziaUrlDecoder
 
@@ -25,6 +26,11 @@ class ProfileStorage(context: Context) {
         val profiles = try {
             json.decodeFromString<List<ServerProfile>>(raw)
         } catch (e: Exception) {
+            // Keep the unreadable data: the next save would otherwise overwrite every profile.
+            if (!prefs.contains(KEY_PROFILES_BACKUP)) {
+                prefs.edit().putString(KEY_PROFILES_BACKUP, raw).commit()
+            }
+            CrashReporter.recordNonFatal("ProfileStorage", e, "Stored profiles could not be decoded; raw data backed up")
             return emptyList()
         }
         if (prefs.getInt(KEY_SCHEMA_VERSION, 1) >= SCHEMA_VERSION) return profiles
@@ -113,6 +119,7 @@ class ProfileStorage(context: Context) {
     companion object {
         private const val PREFS_NAME = "amnezia_profiles_prefs"
         private const val KEY_PROFILES = "amnezia_server_profiles"
+        private const val KEY_PROFILES_BACKUP = "amnezia_server_profiles_unreadable_backup"
         private const val KEY_SELECTED_ID = "amnezia_selected_profile_id"
         private const val KEY_SCHEMA_VERSION = "amnezia_profiles_schema_version"
         private const val SCHEMA_VERSION = 3

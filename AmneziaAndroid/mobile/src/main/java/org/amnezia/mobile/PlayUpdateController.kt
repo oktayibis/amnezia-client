@@ -2,6 +2,7 @@ package org.amnezia.mobile
 
 import android.app.Activity
 import android.content.Context
+import android.os.Build
 import android.content.Intent
 import android.net.Uri
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
@@ -76,6 +77,12 @@ class PlayUpdateController(context: Context) {
                 // Play Store In-App Updates returns an error on sideloaded/emulator installs;
                 // fall back silently to GitHub Releases version check.
                 CrashReporter.log("PlayUpdate", "Play update check unavailable: ${error.javaClass.simpleName}")
+                // Google Play forbids Play-installed apps from updating outside Play: only
+                // sideloaded copies (e.g. the GitHub APK) may point users to GitHub Releases.
+                if (isInstalledFromPlay()) {
+                    _state.value = PlayUpdateUiState.Idle
+                    return@addOnFailureListener
+                }
                 if (launchScope != null) {
                     launchScope {
                         when (val res = GitHubUpdateChecker.checkLatest(BuildConfig.VERSION_NAME)) {
@@ -95,6 +102,17 @@ class PlayUpdateController(context: Context) {
                 }
             }
     }
+
+    private fun isInstalledFromPlay(): Boolean = runCatching {
+        val pm = appContext.packageManager
+        val installer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            pm.getInstallSourceInfo(appContext.packageName).installingPackageName
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getInstallerPackageName(appContext.packageName)
+        }
+        installer == PLAY_STORE_PACKAGE
+    }.getOrDefault(false)
 
     fun startUpdateIfAvailable(activity: Activity) {
         when (val current = _state.value) {
@@ -148,5 +166,6 @@ class PlayUpdateController(context: Context) {
 
     companion object {
         const val REQUEST_CODE_PLAY_UPDATE = 9401
+        private const val PLAY_STORE_PACKAGE = "com.android.vending"
     }
 }
