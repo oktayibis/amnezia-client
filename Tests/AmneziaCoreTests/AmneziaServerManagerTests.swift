@@ -36,11 +36,11 @@ private final class MockSshExecutor: SshCommandExecutor, @unchecked Sendable {
             return SshCommandOutput(stdout: out)
         }
 
-        // Check if writing updated base64 wg0.conf and clientsTable
-        if command.contains("base64 -d > /opt/amnezia/awg/wg0.conf") {
+        // Check if writing updated base64 server config (awg0.conf in amnezia-awg2) and clientsTable
+        if command.contains("base64 -d > /opt/amnezia/awg/awg0.conf") {
             let lines = command.components(separatedBy: .newlines)
             for line in lines {
-                if line.contains("base64 -d > /opt/amnezia/awg/wg0.conf"),
+                if line.contains("base64 -d > /opt/amnezia/awg/awg0.conf"),
                    let firstQuote = line.firstIndex(of: "\""),
                    let secondQuote = line[line.index(after: firstQuote)...].firstIndex(of: "\"") {
                     let b64 = String(line[line.index(after: firstQuote)..<secondQuote])
@@ -221,13 +221,13 @@ final class AmneziaServerManagerTests: XCTestCase {
         XCTAssertEqual(decodedProfile.awgParameters?.awg3?["RandomTrailers"], "on")
         XCTAssertEqual(decodedProfile.awgParameters?.awg3?["DisableCookies"], "on")
 
-        // Verify remote wg0.conf and clientsTable now contain 2 users
+        // Verify the server config and clientsTable now contain 2 users
         let allClients = try await manager.listClients(containerName: "amnezia-awg2")
         XCTAssertEqual(allClients.count, 2)
         XCTAssertTrue(allClients.contains(where: { $0.clientName == "Oktay iPhone" && $0.ipAddress == "10.8.1.2/32" }))
         XCTAssertTrue(mock.executedCommands.contains(where: {
-            $0.contains("chmod 600 /opt/amnezia/awg/wg0.conf") &&
-            $0.contains("awg set wg0 peer") &&
+            $0.contains("chmod 600 /opt/amnezia/awg/awg0.conf") &&
+            $0.contains("awg set awg0 peer") &&
             $0.contains("docker restart amnezia-awg2")
         }))
 
@@ -237,7 +237,7 @@ final class AmneziaServerManagerTests: XCTestCase {
         XCTAssertEqual(remainingClients.count, 1)
         XCTAssertEqual(remainingClients.first?.clientName, "Oktay Mac")
         XCTAssertTrue(mock.executedCommands.contains(where: {
-            $0.contains("awg set wg0 peer \"\(bundle.client.clientId)\" remove") &&
+            $0.contains("awg set awg0 peer \"\(bundle.client.clientId)\" remove") &&
             $0.contains("docker restart amnezia-awg2")
         }))
     }
@@ -312,5 +312,29 @@ final class AmneziaServerManagerTests: XCTestCase {
 
         let logsReport = try await manager.fetchServerLogs(containerName: "amnezia-awg2")
         XCTAssertTrue(logsReport.succeeded)
+
+        // The update must never rewrite the server config: that would break every issued key.
+        XCTAssertFalse(mock.executedCommands.contains(where: { $0.contains("base64 -d >") && $0.contains(".conf") }))
+    }
+
+    func testServerConfigFollowsTheContainerLayout() {
+        // What is on disk wins: a stray wg0.conf next to awg0.conf must not be picked.
+        XCTAssertEqual(AmneziaServerManager.interface(forContainer: "amnezia-awg2", detected: "awg0"), "awg0")
+        XCTAssertEqual(AmneziaServerManager.interface(forContainer: "amnezia-awg", detected: "wg0"), "wg0")
+        // Nothing on disk yet: the official layout of each container.
+        XCTAssertEqual(AmneziaServerManager.interface(forContainer: "amnezia-awg2", detected: ""), "awg0")
+        XCTAssertEqual(AmneziaServerManager.interface(forContainer: "amnezia-awg", detected: ""), "wg0")
+        XCTAssertEqual(AmneziaServerManager.configPath(forInterface: "awg0"), "/opt/amnezia/awg/awg0.conf")
+    }
+
+    func testCreateClientFailsInsteadOfIssuingAKeyWithoutTheServerConfig() async throws {
+        let mock = MockSshExecutor(wg0Conf: "", clientsTable: "[]")
+        let manager = AmneziaServerManager(host: "203.0.113.1", executor: mock)
+        do {
+            _ = try await manager.createClient(clientName: "Phone", containerName: "amnezia-awg2")
+            XCTFail("createClient must fail when the server config cannot be read")
+        } catch {
+            XCTAssertFalse(mock.executedCommands.contains(where: { $0.contains("base64 -d >") }))
+        }
     }
 }
