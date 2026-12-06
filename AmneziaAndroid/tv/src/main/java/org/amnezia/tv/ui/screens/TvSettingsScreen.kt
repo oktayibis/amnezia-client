@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.amnezia.core.diagnostics.AwgEngineInfo
+import org.amnezia.core.diagnostics.OpenSourceCredits
 import org.amnezia.core.models.DnsProvider
 import org.amnezia.tv.BuildConfig
 import org.amnezia.tv.ui.components.TvFocusableCard
@@ -208,6 +209,8 @@ fun TvSettingsScreen(
             Column {
                 AboutRow("Privacy Policy", "Zero traffic logging (configs stay local)")
                 Spacer(modifier = Modifier.height(8.dp))
+                AboutRow("Crash Diagnostics", "Anonymous Firebase Crashlytics (no VPN keys or traffic)")
+                Spacer(modifier = Modifier.height(8.dp))
                 AboutRow("Client Version", "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE}) — Android TV")
                 Spacer(modifier = Modifier.height(8.dp))
                 AboutRow("AWG Core", awgCoreVersion)
@@ -215,6 +218,8 @@ fun TvSettingsScreen(
                 AboutRow("Last Updated", BuildConfig.BUILD_DATE)
                 Spacer(modifier = Modifier.height(8.dp))
                 AboutRow("Supported Protocols", "AmneziaWG 3.1, WireGuard", CyberGreen)
+                Spacer(modifier = Modifier.height(8.dp))
+                AboutRow("Open Source Credits", "AmneziaWG, WireGuard, Jetpack Compose, JSch, ZXing, Firebase (${OpenSourceCredits.androidLibraries.size} libs)")
             }
         }
 

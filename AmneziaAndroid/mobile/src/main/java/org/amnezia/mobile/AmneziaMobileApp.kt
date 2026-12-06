@@ -24,9 +24,12 @@ class AmneziaMobileApp : Application() {
 
         if (!firebaseInitialized) return
 
+        val prefs = getSharedPreferences("awg_settings", MODE_PRIVATE)
+        val userOptIn = prefs.getBoolean("crash_reports_enabled", true)
+
         runCatching {
             val crashlytics = FirebaseCrashlytics.getInstance()
-            crashlytics.setCrashlyticsCollectionEnabled(!BuildConfig.DEBUG)
+            crashlytics.setCrashlyticsCollectionEnabled(!BuildConfig.DEBUG && userOptIn)
             crashlytics.setCustomKey("platform", "android-mobile")
             crashlytics.setCustomKey("app_version", BuildConfig.VERSION_NAME)
             CrashReporter.install(
@@ -34,6 +37,9 @@ class AmneziaMobileApp : Application() {
                 onNonFatal = { tag, throwable ->
                     crashlytics.setCustomKey("last_error_tag", tag)
                     crashlytics.recordException(throwable)
+                },
+                onSetEnabled = { enabled ->
+                    crashlytics.setCrashlyticsCollectionEnabled(!BuildConfig.DEBUG && enabled)
                 }
             )
         }

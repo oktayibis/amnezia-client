@@ -264,6 +264,7 @@ private fun TextImportTab(
                     appState.importFromText(inputText)
                     onSuccess()
                 } catch (e: Exception) {
+                    CrashReporter.recordNonFatal("TextImport", e, "Config text import failed (len=${inputText.length})")
                     errorText = "Invalid config: ${e.localizedMessage}"
                 }
             },
@@ -355,6 +356,7 @@ private fun QrScanTab(
     val lifecycleOwner = LocalLifecycleOwner.current
     val chunkAssembler = remember { QrCodeChunkAssembler() }
     var scanError by remember { mutableStateOf<String?>(null) }
+    var lastReportedScanError by remember { mutableStateOf<String?>(null) }
     var chunkProgress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var isScanned by remember { mutableStateOf(false) }
     var useFrontCamera by remember { mutableStateOf(false) }
@@ -433,6 +435,15 @@ private fun QrScanTab(
                                             }
                                             is QrScanResult.Invalid -> {
                                                 scanError = result.reason
+                                                if (lastReportedScanError != result.reason) {
+                                                    lastReportedScanError = result.reason
+                                                    val magicHex = rawBytes?.take(4)?.joinToString("") { "%02x".format(it) } ?: "none"
+                                                    CrashReporter.recordNonFatal(
+                                                        "QrScanTab",
+                                                        IllegalArgumentException(result.reason),
+                                                        "QR decode failed (textLen=${rawValue?.length ?: 0}, bytesLen=${rawBytes?.size ?: 0}, magic=$magicHex)"
+                                                    )
+                                                }
                                             }
                                         }
                                     }
@@ -551,6 +562,7 @@ private fun FileImportTab(
                 appState.importFromUri(uri)
                 onSuccess()
             } catch (e: Exception) {
+                CrashReporter.recordNonFatal("FileImport", e, "Config file import failed")
                 errorText = "File import error: ${e.localizedMessage}"
             }
         }

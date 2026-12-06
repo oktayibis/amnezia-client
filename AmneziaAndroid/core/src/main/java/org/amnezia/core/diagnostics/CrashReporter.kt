@@ -16,12 +16,21 @@ object CrashReporter {
     @Volatile
     private var errorSink: ((String, Throwable) -> Unit)? = null
 
+    @Volatile
+    private var toggleSink: ((Boolean) -> Unit)? = null
+
     fun install(
         onLog: (String) -> Unit,
-        onNonFatal: (String, Throwable) -> Unit
+        onNonFatal: (String, Throwable) -> Unit,
+        onSetEnabled: ((Boolean) -> Unit)? = null
     ) {
         logSink = onLog
         errorSink = onNonFatal
+        toggleSink = onSetEnabled
+    }
+
+    fun setCollectionEnabled(enabled: Boolean) {
+        runCatching { toggleSink?.invoke(enabled) }
     }
 
     fun log(tag: String, message: String) {

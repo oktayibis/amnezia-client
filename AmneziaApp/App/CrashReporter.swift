@@ -19,14 +19,24 @@ enum CrashReporter {
         if FirebaseApp.app() == nil {
             FirebaseApp.configure()
         }
+        let userOptIn = UserDefaults.standard.object(forKey: "awg_crash_reports_enabled") as? Bool ?? true
         let crashlytics = Crashlytics.crashlytics()
         #if DEBUG
         crashlytics.setCrashlyticsCollectionEnabled(false)
         #else
-        crashlytics.setCrashlyticsCollectionEnabled(true)
+        crashlytics.setCrashlyticsCollectionEnabled(userOptIn)
         #endif
         crashlytics.setCustomValue("ios", forKey: "platform")
         isConfigured = true
+        #endif
+    }
+
+    static func setCollectionEnabled(_ enabled: Bool) {
+        #if canImport(FirebaseCore) && canImport(FirebaseCrashlytics)
+        guard isConfigured else { return }
+        #if !DEBUG
+        Crashlytics.crashlytics().setCrashlyticsCollectionEnabled(enabled)
+        #endif
         #endif
     }
 

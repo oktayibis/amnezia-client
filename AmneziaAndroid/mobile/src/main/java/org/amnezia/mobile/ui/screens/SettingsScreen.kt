@@ -23,8 +23,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Security
@@ -58,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.amnezia.core.diagnostics.AwgEngineInfo
+import org.amnezia.core.diagnostics.OpenSourceCredits
 import org.amnezia.core.models.DnsProvider
 import org.amnezia.mobile.BuildConfig
 import org.amnezia.mobile.PlayUpdateController
@@ -85,7 +88,9 @@ fun SettingsScreen(
     var selectedDns by remember { mutableStateOf(settings.dnsProvider) }
     var customDns by remember { mutableStateOf(settings.customDns) }
     var connectOnLaunch by remember { mutableStateOf(settings.connectOnLaunch) }
+    var crashReportsEnabled by remember { mutableStateOf(settings.crashReportsEnabled) }
     var showDnsDialog by remember { mutableStateOf(false) }
+    var showLicensesDialog by remember { mutableStateOf(false) }
 
     val scrollState = rememberScrollState()
 
@@ -202,17 +207,30 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Section: Privacy
-        SectionTitle(title = "Privacy")
+        // Section: Privacy & Diagnostics
+        SectionTitle(title = "Privacy & diagnostics")
 
         GlassCard {
             Column(modifier = Modifier.fillMaxWidth()) {
+                SettingSwitchRow(
+                    icon = Icons.Default.BugReport,
+                    title = "Anonymous crash reports",
+                    subtitle = "Sends anonymous crash & error traces via Firebase Crashlytics (no VPN keys, IPs, or traffic)",
+                    isChecked = crashReportsEnabled,
+                    onCheckedChange = {
+                        crashReportsEnabled = it
+                        settings.crashReportsEnabled = it
+                    }
+                )
+
+                SettingDivider()
+
                 SettingLinkRow(
                     icon = Icons.Default.Security,
                     iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
                     iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                     title = "Privacy policy",
-                    subtitle = "No data collection. Configs never leave this device.",
+                    subtitle = "Zero traffic logging. Configs never leave this device.",
                     onClick = {
                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL))) }
                     }
@@ -344,6 +362,37 @@ fun SettingsScreen(
                         )
                     }
                 }
+                SettingDivider(modifier = Modifier.padding(vertical = 12.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { showLicensesDialog = true }
+                        .padding(vertical = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Open source licenses & credits",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.Description,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "${OpenSourceCredits.androidLibraries.size} libs",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
             }
         }
 
@@ -406,6 +455,68 @@ fun SettingsScreen(
             confirmButton = {
                 TextButton(onClick = { showDnsDialog = false }) {
                     Text("Close", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        )
+    }
+
+    if (showLicensesDialog) {
+        AlertDialog(
+            onDismissRequest = { showLicensesDialog = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            title = {
+                Text(
+                    text = "Open source licenses & credits",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "AWG Connect is built with gratitude on top of the following open-source projects and SDKs:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OpenSourceCredits.androidLibraries.forEach { lib ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainer)
+                                .clickable {
+                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(lib.url))) }
+                                }
+                                .padding(12.dp)
+                        ) {
+                            Text(
+                                text = lib.name,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "${lib.author}  •  ${lib.license}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(
+                                text = lib.purpose,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLicensesDialog = false }) {
+                    Text("Close", color = MaterialTheme.colorScheme.primary)
                 }
             }
         )

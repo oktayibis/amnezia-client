@@ -94,3 +94,61 @@ public enum AppUpdateChecker {
         return cleaned.split(separator: ".").map { Int($0) ?? 0 }
     }
 }
+
+public struct OpenSourceLicense: Identifiable, Sendable {
+    public let id: String
+    public let name: String
+    public let author: String
+    public let license: String
+    public let purpose: String
+    public let url: URL
+
+    public init(name: String, author: String, license: String, purpose: String, url: String) {
+        self.id = name
+        self.name = name
+        self.author = author
+        self.license = license
+        self.purpose = purpose
+        self.url = URL(string: url)!
+    }
+}
+
+public enum OpenSourceCredits {
+    public static let appleLibraries: [OpenSourceLicense] = [
+        OpenSourceLicense(
+            name: "AWG Connect",
+            author: "Oktay Ibis",
+            license: "MIT License",
+            purpose: "Open-source AmneziaWG & WireGuard client application",
+            url: "https://github.com/oktayibis/amnezia-client"
+        ),
+        OpenSourceLicense(
+            name: "AmneziaWG (amneziawg-go & amneziawg-apple)",
+            author: "Amnezia VPN / Privacy Technologies",
+            license: "MIT License",
+            purpose: "Obfuscated WireGuard 3.1 userspace Go tunnel engine",
+            url: "https://github.com/amnezia-vpn/amneziawg-go"
+        ),
+        OpenSourceLicense(
+            name: "WireGuard (WireGuardKit & wireguard-go)",
+            author: "Jason A. Donenfeld / WireGuard LLC",
+            license: "MIT License",
+            purpose: "Upstream WireGuard protocol & Apple NetworkExtension bridge",
+            url: "https://www.wireguard.com"
+        ),
+        OpenSourceLicense(
+            name: "Firebase Crashlytics Apple SDK",
+            author: "Google Firebase",
+            license: "Apache-2.0",
+            purpose: "Anonymous crash traces & non-fatal technical error diagnostics",
+            url: "https://github.com/firebase/firebase-ios-sdk"
+        ),
+        OpenSourceLicense(
+            name: "zlib",
+            author: "Jean-loup Gailly & Mark Adler",
+            license: "zlib License",
+            purpose: "Qt-compatible compression & decompression for vpn:// URIs",
+            url: "https://zlib.net"
+        )
+    ]
+}
