@@ -314,9 +314,15 @@ jobs:
           mappingFile: dist-extra/mapping-android-${{ steps.ver.outputs.name }}.txt
           track: ${{ env.PLAY_TRACK }}
           status: completed
+          # Closed-testing (alpha/beta) releases must be sent for review from Play Console;
+          # the API refuses to send them automatically.
+          changesNotSentForReview: ${{ env.PLAY_TRACK != 'internal' }}
 
       - name: Fallback — Upload Phone/Tablet AAB as draft (if app is still in Draft state)
         if: steps.creds.outputs.enabled == 'true' && steps.upload_mobile.outcome == 'failure'
+        id: upload_mobile_draft
+        # Keep going so the TV bundle is still uploaded; the last step fails the job.
+        continue-on-error: true
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
@@ -325,6 +331,7 @@ jobs:
           mappingFile: dist-extra/mapping-android-${{ steps.ver.outputs.name }}.txt
           track: ${{ env.PLAY_TRACK }}
           status: draft
+          changesNotSentForReview: ${{ env.PLAY_TRACK != 'internal' }}
 
       - name: Upload Android TV AAB (completed)
         if: steps.creds.outputs.enabled == 'true'
@@ -338,6 +345,7 @@ jobs:
           mappingFile: dist-extra/mapping-androidtv-${{ steps.ver.outputs.name }}.txt
           track: tv:${{ env.PLAY_TV_TRACK }}
           status: completed
+          changesNotSentForReview: ${{ env.PLAY_TV_TRACK != 'internal' }}
 
       - name: Fallback — Upload Android TV AAB as draft
         if: steps.creds.outputs.enabled == 'true' && steps.upload_tv.outcome == 'failure'
@@ -351,7 +359,14 @@ jobs:
           mappingFile: dist-extra/mapping-androidtv-${{ steps.ver.outputs.name }}.txt
           track: tv:${{ env.PLAY_TV_TRACK }}
           status: draft
+          changesNotSentForReview: ${{ env.PLAY_TV_TRACK != 'internal' }}
 
       - name: Warn when the TV upload failed
         if: steps.creds.outputs.enabled == 'true' && steps.upload_tv.outcome == 'failure' && steps.upload_tv_draft.outcome == 'failure'
         run: echo "::warning::Android TV AAB was not uploaded. Opt in to the Android TV form factor in Play Console (Advanced settings → Form factors), then upload it from the android-store-bundles artifact."
+
+      - name: Fail when the phone upload failed
+        if: steps.creds.outputs.enabled == 'true' && steps.upload_mobile.outcome == 'failure' && steps.upload_mobile_draft.outcome == 'failure'
+        run: |
+          echo "::error::Phone/tablet AAB was not uploaded to Google Play (see the upload steps above)."
+          exit 1
