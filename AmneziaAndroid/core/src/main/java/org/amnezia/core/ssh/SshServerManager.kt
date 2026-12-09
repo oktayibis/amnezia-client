@@ -17,9 +17,10 @@ import java.util.Locale
 
 /**
  * Manages an AmneziaWG (`amnezia-awg2` / `amnezia-awg`) server over SSH:
- * - Inspects Docker & container status and parses `/opt/amnezia/awg/wg0.conf`
- * - Lists existing users from `/opt/amnezia/awg/clientsTable` merged with `wg0.conf` and live `awg show wg0 dump`
- * - Creates new users (Curve25519 keypair generation, next free IP allocation, `wg0.conf` & `clientsTable` update,
+ * - Inspects Docker & container status and parses the server config: `/opt/amnezia/awg/awg0.conf`
+ *   (interface `awg0`) in `amnezia-awg2`, `/opt/amnezia/awg/wg0.conf` (interface `wg0`) in legacy `amnezia-awg`
+ * - Lists existing users from `/opt/amnezia/awg/clientsTable` merged with the server config and live `awg show <iface> dump`
+ * - Creates new users (Curve25519 keypair generation, next free IP allocation, server config & `clientsTable` update,
  *   zero-downtime `awg syncconf`, and full Amnezia 3.1 `vpn://` URL generation)
  * - Revokes/deletes existing users
  * - Starts, restarts, or provisions an `amnezia-awg2` (AWG 3.1) container on a Linux VPS
@@ -69,7 +70,7 @@ class SshServerManager(
                 AWG_VER=${'$'}(docker exec "${'$'}CNAME" sh -c '(amneziawg-go --version || awg --version || wg --version) 2>/dev/null | head -n 1' || echo "")
                 echo "AWG_VERSION=${'$'}AWG_VER"
                 echo "---WG_CONF_BEGIN---"
-                docker exec "${'$'}CNAME" sh -c 'cat /opt/amnezia/awg/wg0.conf 2>/dev/null || cat /opt/amnezia/awg/awg0.conf 2>/dev/null || true'
+                docker exec "${'$'}CNAME" sh -c 'cat /opt/amnezia/awg/awg0.conf 2>/dev/null || cat /opt/amnezia/awg/wg0.conf 2>/dev/null || true'
                 echo "---WG_CONF_END---"
                 echo "---PUBKEY_BEGIN---"
                 docker exec "${'$'}CNAME" sh -c 'cat /opt/amnezia/awg/wireguard_server_public_key.key 2>/dev/null || true'
@@ -99,10 +100,10 @@ class SshServerManager(
             docker exec "$targetContainer" sh -c 'cat /opt/amnezia/awg/clientsTable 2>/dev/null || echo "[]"'
             echo "---CLIENTS_END---"
             echo "---WG_CONF_BEGIN---"
-            docker exec "$targetContainer" sh -c 'cat /opt/amnezia/awg/wg0.conf 2>/dev/null || cat /opt/amnezia/awg/awg0.conf 2>/dev/null || true'
+            docker exec "$targetContainer" sh -c 'cat /opt/amnezia/awg/awg0.conf 2>/dev/null || cat /opt/amnezia/awg/wg0.conf 2>/dev/null || true'
             echo "---WG_CONF_END---"
             echo "---DUMP_BEGIN---"
-            docker exec "$targetContainer" sh -c '(awg show wg0 dump || wg show wg0 dump || awg show awg0 dump) 2>/dev/null || true'
+            docker exec "$targetContainer" sh -c '(awg show awg0 dump || awg show wg0 dump || wg show wg0 dump) 2>/dev/null || true'
             echo "---DUMP_END---"
         """.trimIndent()
 
@@ -130,10 +131,12 @@ class SshServerManager(
             throw IllegalStateException("Container $container is not running on $serverHost. Start or restart it first.")
         }
 
+        val iface = resolveInterface(container)
+        val conf = configPathFor(iface)
         val readRes = executor.execute(
             """
             echo "---WG_CONF_BEGIN---"
-            docker exec "$container" sh -c 'cat /opt/amnezia/awg/wg0.conf 2>/dev/null'
+            docker exec "$container" sh -c 'cat $conf 2>/dev/null'
             echo "---WG_CONF_END---"
             echo "---CLIENTS_BEGIN---"
             docker exec "$container" sh -c 'cat /opt/amnezia/awg/clientsTable 2>/dev/null || echo "[]"'
@@ -141,7 +144,11 @@ class SshServerManager(
             """.trimIndent()
         )
         val wgConfText = extractSection(readRes.stdout, "---WG_CONF_BEGIN---", "---WG_CONF_END---")
-        require(wgConfText.contains("[Interface]")) { "Could not read /opt/amnezia/awg/wg0.conf from container $container" }
+        // Without the live server config the key would miss the obfuscation settings and the
+        // server would never see the peer: fail instead of handing out a config that cannot connect.
+        check(readRes.isSuccess && wgConfText.contains("[Interface]") && wgConfText.contains("ListenPort", ignoreCase = true)) {
+            "Could not read $conf from container $container, nothing was changed."
+        }
         val clientsTableJson = extractSection(readRes.stdout, "---CLIENTS_BEGIN---", "---CLIENTS_END---").ifEmpty { "[]" }
 
         val (clientPrivKey, clientPubKey) = keyPairGenerator()
@@ -171,17 +178,18 @@ class SshServerManager(
         val applyScript = """
             set -e
             docker exec "$container" sh -c '
-                printf "%s" "$wgConfB64" | base64 -d > /opt/amnezia/awg/wg0.conf.tmp && mv /opt/amnezia/awg/wg0.conf.tmp /opt/amnezia/awg/wg0.conf
+                printf "%s" "$wgConfB64" | base64 -d > $conf.tmp && mv $conf.tmp $conf
                 printf "%s" "$clientsB64" | base64 -d > /opt/amnezia/awg/clientsTable.tmp && mv /opt/amnezia/awg/clientsTable.tmp /opt/amnezia/awg/clientsTable
-                chmod 600 /opt/amnezia/awg/wg0.conf /opt/amnezia/awg/clientsTable
+                chmod 600 $conf /opt/amnezia/awg/clientsTable
                 if [ ! -s /opt/amnezia/awg/wireguard_psk.key ]; then
                     printf "%s" "$pskB64" | base64 -d > /opt/amnezia/awg/wireguard_psk.key
                     chmod 600 /opt/amnezia/awg/wireguard_psk.key
                 fi
             '
             if ! docker exec "$container" sh -c '
-                (awg set wg0 peer "$clientPubKey" preshared-key /opt/amnezia/awg/wireguard_psk.key allowed-ips "$clientIp/32" 2>/dev/null) ||
-                (awg-quick strip /opt/amnezia/awg/wg0.conf > /tmp/wg0.strip 2>/dev/null && awg syncconf wg0 /tmp/wg0.strip 2>/dev/null && rm -f /tmp/wg0.strip)
+                (awg set $iface peer "$clientPubKey" preshared-key /opt/amnezia/awg/wireguard_psk.key allowed-ips "$clientIp/32" 2>/dev/null) ||
+                (wg set $iface peer "$clientPubKey" preshared-key /opt/amnezia/awg/wireguard_psk.key allowed-ips "$clientIp/32" 2>/dev/null) ||
+                (awg-quick strip $conf > /tmp/$iface.strip 2>/dev/null && awg syncconf $iface /tmp/$iface.strip 2>/dev/null && rm -f /tmp/$iface.strip)
             '; then
                 docker restart "$container" >/dev/null 2>&1 || true
             fi
@@ -214,11 +222,13 @@ class SshServerManager(
         val targetId = clientId.trim()
         require(targetId.isNotEmpty()) { "Client ID cannot be empty" }
         val container = containerName ?: detectContainerName()
+        val iface = resolveInterface(container)
+        val conf = configPathFor(iface)
 
         val readRes = executor.execute(
             """
             echo "---WG_CONF_BEGIN---"
-            docker exec "$container" sh -c 'cat /opt/amnezia/awg/wg0.conf 2>/dev/null'
+            docker exec "$container" sh -c 'cat $conf 2>/dev/null'
             echo "---WG_CONF_END---"
             echo "---CLIENTS_BEGIN---"
             docker exec "$container" sh -c 'cat /opt/amnezia/awg/clientsTable 2>/dev/null || echo "[]"'
@@ -241,14 +251,14 @@ class SshServerManager(
         val script = """
             set -e
             docker exec "$container" sh -c '
-                printf "%s" "$wgConfB64" | base64 -d > /opt/amnezia/awg/wg0.conf.tmp && mv /opt/amnezia/awg/wg0.conf.tmp /opt/amnezia/awg/wg0.conf
+                printf "%s" "$wgConfB64" | base64 -d > $conf.tmp && mv $conf.tmp $conf
                 printf "%s" "$clientsB64" | base64 -d > /opt/amnezia/awg/clientsTable.tmp && mv /opt/amnezia/awg/clientsTable.tmp /opt/amnezia/awg/clientsTable
-                chmod 600 /opt/amnezia/awg/wg0.conf /opt/amnezia/awg/clientsTable
+                chmod 600 $conf /opt/amnezia/awg/clientsTable
             '
             if ! docker exec "$container" sh -c '
-                (awg set wg0 peer "$targetId" remove 2>/dev/null) ||
-                (wg set wg0 peer "$targetId" remove 2>/dev/null) ||
-                (awg-quick strip /opt/amnezia/awg/wg0.conf > /tmp/wg0.strip 2>/dev/null && awg syncconf wg0 /tmp/wg0.strip 2>/dev/null && rm -f /tmp/wg0.strip)
+                (awg set $iface peer "$targetId" remove 2>/dev/null) ||
+                (wg set $iface peer "$targetId" remove 2>/dev/null) ||
+                (awg-quick strip $conf > /tmp/$iface.strip 2>/dev/null && awg syncconf $iface /tmp/$iface.strip 2>/dev/null && rm -f /tmp/$iface.strip)
             '; then
                 docker restart "$container" >/dev/null 2>&1 || true
             fi
@@ -270,43 +280,24 @@ class SshServerManager(
     }
 
     /**
-     * Updates the AmneziaWG container (`amnezia-awg2` / `amnezia-awg`), backing up `/opt/amnezia/awg/`,
-     * upgrading `wg0.conf` to include all AmneziaWG 3.1 parameters (`HeaderProtectionKey`, randomized timer ranges,
-     * `RandomTrailers = on`, `DisableCookies = on`) while preserving all existing keys and `[Peer]` entries,
-     * updating packages inside the container, and restarting cleanly.
+     * Updates the AmneziaWG container (`amnezia-awg2` / `amnezia-awg`): backs up `/opt/amnezia/awg/`,
+     * updates packages inside the container and restarts it.
+     *
+     * The server config is left untouched. Adding obfuscation settings to it would break every
+     * existing client key (including ones issued by the official Amnezia app), which lack them.
      */
     suspend fun updateAmneziaContainer(containerName: String? = null): ServerMaintenanceOutput {
         val status = inspectServer()
         val container = containerName ?: status.containerName
             ?: throw IllegalStateException("No AmneziaWG container found on $serverHost. Install AWG 3.1 first.")
 
-        val readRes = executor.execute(
-            """
-            docker start "$container" >/dev/null 2>&1 || true
-            echo "---WG_CONF_BEGIN---"
-            docker exec "$container" sh -c 'cat /opt/amnezia/awg/wg0.conf 2>/dev/null || true'
-            echo "---WG_CONF_END---"
-            """.trimIndent()
-        )
-        val existingWgConf = extractSection(readRes.stdout, "---WG_CONF_BEGIN---", "---WG_CONF_END---")
-        val upgradedWgConf = if (existingWgConf.contains("[Interface]")) {
-            upgradeWgConfToAwg31(existingWgConf)
-        } else {
-            null
-        }
-        val upgradedB64 = upgradedWgConf?.let { encodeBase64SingleLine(it.toByteArray(Charsets.UTF_8)) }
-
         val updateScript = buildString {
             appendLine("set -e")
             appendLine("export PATH=\$PATH:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin")
-            appendLine("echo '[1/4] Backing up /opt/amnezia/awg configs and clientsTable...'")
+            appendLine("echo '[1/3] Backing up /opt/amnezia/awg configs and clientsTable...'")
             appendLine("mkdir -p /opt/amnezia/awg_backup")
             appendLine("docker cp \"$container:/opt/amnezia/awg/.\" /opt/amnezia/awg_backup/ 2>/dev/null || true")
-            if (upgradedB64 != null) {
-                appendLine("echo '[2/4] Ensuring AmneziaWG 3.1 obfuscation & header protection parameters in wg0.conf...'")
-                appendLine("docker exec \"$container\" sh -c 'printf \"%s\" \"$upgradedB64\" | base64 -d > /opt/amnezia/awg/wg0.conf.tmp && mv /opt/amnezia/awg/wg0.conf.tmp /opt/amnezia/awg/wg0.conf && chmod 600 /opt/amnezia/awg/wg0.conf'")
-            }
-            appendLine("echo '[3/4] Updating container packages & AmneziaWG tools...'")
+            appendLine("echo '[2/3] Updating container packages & AmneziaWG tools...'")
             appendLine(
                 """
                 docker exec "$container" sh -c '
@@ -319,10 +310,10 @@ class SshServerManager(
                 ' 2>&1 || true
                 """.trimIndent()
             )
-            appendLine("echo '[4/4] Restarting $container and verifying tunnel interface...'")
+            appendLine("echo '[3/3] Restarting $container and verifying tunnel interface...'")
             appendLine("docker restart \"$container\"")
             appendLine("sleep 1")
-            appendLine("docker exec \"$container\" sh -c '(awg show wg0 || wg show wg0) 2>/dev/null | head -n 10' || true")
+            appendLine("docker exec \"$container\" sh -c '(awg show || wg show) 2>/dev/null | head -n 10' || true")
             appendLine("echo 'AmneziaWG update complete!'")
         }
 
@@ -397,7 +388,7 @@ class SshServerManager(
             docker logs --tail $lines "$container" 2>&1 || echo "Container $container logs unavailable"
             echo ""
             echo "=== AWG INTERFACE STATUS ==="
-            docker exec "$container" sh -c '(awg show wg0 || wg show wg0) 2>/dev/null' || true
+            docker exec "$container" sh -c '(awg show || wg show) 2>/dev/null' || true
         """.trimIndent()
 
         val res = executor.execute(script)
@@ -480,9 +471,9 @@ class SshServerManager(
                 docker start amnezia-awg2 >/dev/null 2>&1 || true
                 docker exec amnezia-awg2 sh -c '
                     mkdir -p /opt/amnezia/awg
-                    if [ ! -s /opt/amnezia/awg/wg0.conf ]; then
-                        printf "%s" "$wgConfB64" | base64 -d > /opt/amnezia/awg/wg0.conf
-                        chmod 600 /opt/amnezia/awg/wg0.conf
+                    if [ ! -s /opt/amnezia/awg/awg0.conf ] && [ ! -s /opt/amnezia/awg/wg0.conf ]; then
+                        printf "%s" "$wgConfB64" | base64 -d > /opt/amnezia/awg/awg0.conf
+                        chmod 600 /opt/amnezia/awg/awg0.conf
                         printf "%s" "$serverPrivKey" > /opt/amnezia/awg/wireguard_server_private_key.key
                         printf "%s" "$serverPubKey" > /opt/amnezia/awg/wireguard_server_public_key.key
                         printf "%s" "$psk" > /opt/amnezia/awg/wireguard_psk.key
@@ -499,8 +490,8 @@ class SshServerManager(
                 sleep 2
                 docker exec amnezia-awg2 sh -c '
                     mkdir -p /opt/amnezia/awg
-                    printf "%s" "$wgConfB64" | base64 -d > /opt/amnezia/awg/wg0.conf
-                    chmod 600 /opt/amnezia/awg/wg0.conf
+                    printf "%s" "$wgConfB64" | base64 -d > /opt/amnezia/awg/awg0.conf
+                    chmod 600 /opt/amnezia/awg/awg0.conf
                     printf "%s" "$serverPrivKey" > /opt/amnezia/awg/wireguard_server_private_key.key
                     printf "%s" "$serverPubKey" > /opt/amnezia/awg/wireguard_server_public_key.key
                     printf "%s" "$psk" > /opt/amnezia/awg/wireguard_psk.key
@@ -520,6 +511,19 @@ class SshServerManager(
         return inspectServer()
     }
 
+    /**
+     * The tunnel interface of [container]: `awg0` (config `/opt/amnezia/awg/awg0.conf`) in the current
+     * `amnezia-awg2` container, `wg0` (`wg0.conf`) in the legacy `amnezia-awg` one. awg0.conf wins when
+     * both exist: older versions of this app wrote a stray wg0.conf into `amnezia-awg2` containers.
+     */
+    private suspend fun resolveInterface(container: String): String {
+        val res = executor.execute(
+            "docker exec \"$container\" sh -c 'if [ -f /opt/amnezia/awg/awg0.conf ]; then echo awg0; " +
+                "elif [ -f /opt/amnezia/awg/wg0.conf ]; then echo wg0; fi'"
+        )
+        return interfaceFor(container, res.stdout.trim())
+    }
+
     private suspend fun detectContainerName(): String {
         val status = inspectServer()
         return status.containerName
@@ -527,6 +531,13 @@ class SshServerManager(
     }
 
     companion object {
+        internal fun interfaceFor(container: String, detected: String): String = when (detected) {
+            "awg0", "wg0" -> detected
+            else -> if (container == "amnezia-awg") "wg0" else "awg0"
+        }
+
+        internal fun configPathFor(iface: String): String = "/opt/amnezia/awg/$iface.conf"
+
         /** apt upgrade, the get.docker.com install and container rebuilds can take several minutes. */
         private const val LONG_COMMAND_TIMEOUT_MS = 15 * 60 * 1000L
 
