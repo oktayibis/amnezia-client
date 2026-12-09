@@ -45,6 +45,8 @@ Repo → Settings → Secrets and variables → Actions:
 
 Secret'lar eksikse workflow hata vererek durur; imzasız dosya yayınlanmaz.
 
+Play yüklemesi sürümü yalnızca seçilen kanaldaki test kullanıcılarına dağıtır. Değişiklikler incelemeye otomatik gönderilmez (`changesNotSentForReview: true`); inceleme gerekiyorsa Play Console'dan elle gönderilir. Telefon ya da TV paketi yüklenemezse `Upload to Google Play` job'u hata verir.
+
 ## macOS DMG
 
 DMG'yi [scripts/macos-dmg.sh](../scripts/macos-dmg.sh) üretir: uygulamayı imzasız arşivler, sürümü tag'den yazar, framework'ü, tünel uzantısını ve uygulamayı verilen sertifika ve profillerle imzalar, sonra DMG'ye paketler. Aynı script yerelde de çalışır:
